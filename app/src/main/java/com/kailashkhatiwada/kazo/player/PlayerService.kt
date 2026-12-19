@@ -1,0 +1,352 @@
+package com.kailashkhatiwada.kazo.player
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionError
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import com.kailashkhatiwada.kazo.MainActivity
+import com.kailashkhatiwada.kazo.R
+import com.kailashkhatiwada.kazo.data.AudioQuality
+import com.kailashkhatiwada.kazo.data.ExtractorRepo
+import com.kailashkhatiwada.kazo.data.HistoryEntity
+import com.kailashkhatiwada.kazo.data.Integrations
+import com.kailashkhatiwada.kazo.data.KazoDatabase
+import com.kailashkhatiwada.kazo.data.SettingsStore
+import com.kailashkhatiwada.kazo.data.Song
+import com.kailashkhatiwada.kazo.data.StatEntity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.io.File
+
+/**
+ * Background playback service. Owns ExoPlayer + media session, so playback
+ * continues with the screen off, with notification / lock-screen / Bluetooth
+ * / headset controls, and Android Auto browsing (liked, recent, playlists,
+ * downloads).
+ *
+ * Queue items arrive as MediaItems whose mediaId is the song page URL (or
+ * local URI) and whose metadata extras carry the Song JSON. This service
+ * resolves the real audio stream URL just before playback.
+ */
+class PlayerService : MediaLibraryService() {
+
+    private var mediaSession: MediaLibrarySession? = null
+    private lateinit var player: ExoPlayer
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var lastScrobbledId: String? = null
+    private var playStartedAtMs: Long = 0
+    private var currentSongForStats: Song? = null
+
+    companion object {
+        const val ACTION_TOGGLE = "com.kailashkhatiwada.kazo.action.TOGGLE"
+        const val ACTION_NEXT = "com.kailashkhatiwada.kazo.action.NEXT"
+        const val ACTION_PREV = "com.kailashkhatiwada.kazo.action.PREV"
+
+        private val _lastError = MutableStateFlow<String?>(null)
+        val lastError: StateFlow<String?> = _lastError
+        fun clearError() { _lastError.value = null }
+        fun reportError(message: String) { _lastError.value = message }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        ExtractorRepo.init(this)
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+
+        val sessionActivity = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        mediaSession = MediaLibrarySession.Builder(this, player, LibraryCallback())
+            .setSessionActivity(sessionActivity)
+            .build()
+
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this).build(),
+        )
+
+        EqManager.attach(this, player.audioSessionId)
+        player.addListener(playerListener)
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
+        mediaSession
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_TOGGLE -> if (player.isPlaying) player.pause() else player.play()
+            ACTION_NEXT -> player.seekToNextMediaItem()
+            ACTION_PREV -> player.seekToPreviousMediaItem()
+        }
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Keep playing in background; stop only if paused (battery friendly).
+        if (!player.playWhenReady || player.mediaItemCount == 0) {
+            stopSelf()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        recordListeningTime()
+        EqManager.release()
+        mediaSession?.run {
+            player.release()
+            release()
+        }
+        mediaSession = null
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private val playerListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            recordListeningTime()
+            val song = songFromItem(mediaItem)
+            currentSongForStats = song
+            playStartedAtMs = System.currentTimeMillis()
+            if (song != null) {
+                KazoWidgetProvider.update(this@PlayerService, song.title, song.artist, player.isPlaying)
+                scope.launch(Dispatchers.IO) {
+                    val dao = KazoDatabase.get(this@PlayerService).dao()
+                    dao.insertHistory(HistoryEntity.of(song))
+                    val existing = dao.statById(song.id)
+                    dao.upsertStat(
+                        StatEntity(
+                            songId = song.id, title = song.title, artist = song.artist,
+                            playCount = (existing?.playCount ?: 0) + 1,
+                            totalListenedMs = existing?.totalListenedMs ?: 0,
+                            lastPlayedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                    // Last.fm scrobble (only if user enabled + added own keys)
+                    val settings = SettingsStore(this@PlayerService).settings.first()
+                    if (settings.lastFmEnabled && lastScrobbledId != song.id) {
+                        lastScrobbledId = song.id
+                        runCatching { Integrations.lastFmScrobble(this@PlayerService, song) }
+                    }
+                }
+            }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            val song = songFromItem(player.currentMediaItem)
+            if (song != null) {
+                KazoWidgetProvider.update(this@PlayerService, song.title, song.artist, isPlaying)
+            }
+            if (!isPlaying) recordListeningTime()
+            else playStartedAtMs = System.currentTimeMillis()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val resolveError = _lastError.value
+            _lastError.value = resolveError
+                ?: "Playback failed: ${error.message ?: error.errorCodeName}"
+        }
+    }
+
+    private fun recordListeningTime() {
+        val song = currentSongForStats ?: return
+        if (playStartedAtMs <= 0) return
+        val listened = System.currentTimeMillis() - playStartedAtMs
+        playStartedAtMs = System.currentTimeMillis()
+        if (listened < 1000) return
+        scope.launch(Dispatchers.IO) {
+            val dao = KazoDatabase.get(this@PlayerService).dao()
+            val existing = dao.statById(song.id) ?: return@launch
+            dao.upsertStat(
+                existing.copy(totalListenedMs = existing.totalListenedMs + listened),
+            )
+        }
+    }
+
+    private fun songFromItem(item: MediaItem?): Song? {
+        if (item == null) return null
+        val json = item.mediaMetadata.extras?.getString("song_json")
+        Song.fromJson(json)?.let { return it }
+        return Song(
+            id = item.mediaId,
+            title = item.mediaMetadata.title?.toString() ?: "Unknown",
+            artist = item.mediaMetadata.artist?.toString() ?: "",
+            thumbnail = item.mediaMetadata.artworkUri?.toString(),
+        )
+    }
+
+    /** Resolve stream URLs for items being added to the queue. */
+    private fun resolveItems(items: List<MediaItem>): ListenableFuture<List<MediaItem>> {
+        val future = SettableFuture.create<List<MediaItem>>()
+        scope.launch(Dispatchers.IO) {
+            try {
+                val quality = SettingsStore(this@PlayerService).settings.first().quality
+                val dao = KazoDatabase.get(this@PlayerService).dao()
+                val resolved = items.map { item ->
+                    val song = songFromItem(item)
+                    if (song == null) return@map item
+                    val uri: String = try {
+                        when {
+                            !song.localPath.isNullOrBlank() &&
+                                (song.localPath.startsWith("/") || song.localPath.startsWith("content://") ||
+                                    song.localPath.startsWith("file://")) ->
+                                if (song.localPath.startsWith("/")) Uri.fromFile(File(song.localPath)).toString()
+                                else song.localPath
+                            dao.downloadById(song.id) != null ->
+                                Uri.fromFile(File(dao.downloadById(song.id)!!.filePath)).toString()
+                            else -> ExtractorRepo.resolveAudioUrl(song, quality)
+                        }
+                    } catch (e: Exception) {
+                        _lastError.value = "Could not play \"${song.title}\": ${e.message}"
+                        // Give ExoPlayer an unplayable URI so the error surfaces
+                        // instead of silently skipping with no explanation.
+                        "kazo://unresolved/${Uri.encode(song.id)}"
+                    }
+                    item.buildUpon().setUri(uri).build()
+                }
+                future.set(resolved)
+            } catch (e: Exception) {
+                _lastError.value = "Playback setup failed: ${e.message}"
+                future.set(items)
+            }
+        }
+        return future
+    }
+
+    private inner class LibraryCallback : MediaLibrarySession.Callback {
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = resolveItems(mediaItems)
+
+        override fun onGetLibraryRoot(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            params: MediaLibraryService.LibraryParams?,
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val root = browsableItem("root", "Kazo", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+            return Futures.immediateFuture(LibraryResult.ofItem(root, params))
+        }
+
+        override fun onGetChildren(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            parentId: String,
+            page: Int,
+            pageSize: Int,
+            params: MediaLibraryService.LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val dao = KazoDatabase.get(this@PlayerService).dao()
+                    val items: List<MediaItem> = when {
+                        parentId == "root" -> listOf(
+                            browsableItem("liked", "Liked songs", MediaMetadata.MEDIA_TYPE_PLAYLIST),
+                            browsableItem("recent", "Recently played", MediaMetadata.MEDIA_TYPE_PLAYLIST),
+                            browsableItem("downloads", "Downloads", MediaMetadata.MEDIA_TYPE_PLAYLIST),
+                            browsableItem("playlists", "Playlists", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED),
+                        )
+                        parentId == "liked" ->
+                            dao.likedFlow().first().map { playableItem(it.toSong()) }
+                        parentId == "recent" ->
+                            dao.historyFlow().first().map { playableItem(it.toSong()) }
+                        parentId == "downloads" ->
+                            dao.downloadsFlow().first().map { playableItem(it.toSong()) }
+                        parentId == "playlists" ->
+                            dao.allPlaylists().map {
+                                browsableItem("playlist:${it.id}", it.name, MediaMetadata.MEDIA_TYPE_PLAYLIST)
+                            }
+                        parentId.startsWith("playlist:") -> {
+                            val id = parentId.removePrefix("playlist:").toLongOrNull() ?: -1
+                            dao.playlistTracks(id).map { playableItem(it.toSong()) }
+                        }
+                        else -> emptyList()
+                    }
+                    future.set(LibraryResult.ofItemList(ImmutableList.copyOf(items), params))
+                } catch (e: Exception) {
+                    future.set(LibraryResult.ofError(SessionError.ERROR_UNKNOWN))
+                }
+            }
+            return future
+        }
+
+        override fun onGetItem(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            mediaId: String,
+        ): ListenableFuture<LibraryResult<MediaItem>> {
+            val item = browsableItem(mediaId, mediaId, MediaMetadata.MEDIA_TYPE_MUSIC)
+            return Futures.immediateFuture(LibraryResult.ofItem(item, null))
+        }
+    }
+
+    private fun browsableItem(id: String, title: String, mediaType: Int): MediaItem =
+        MediaItem.Builder()
+            .setMediaId(id)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(title)
+                    .setIsBrowsable(true)
+                    .setIsPlayable(false)
+                    .setMediaType(mediaType)
+                    .build(),
+            )
+            .build()
+
+    private fun playableItem(song: Song): MediaItem = songToMediaItem(song)
+}
+
+/** Build a queue MediaItem from a Song (stream URL resolved by the service). */
+fun songToMediaItem(song: Song): MediaItem {
+    val extras = Bundle().apply { putString("song_json", song.toJson()) }
+    val metadata = MediaMetadata.Builder()
+        .setTitle(song.title)
+        .setArtist(song.artist)
+        .setIsBrowsable(false)
+        .setIsPlayable(true)
+        .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+        .setExtras(extras)
+        .apply {
+            if (!song.thumbnail.isNullOrBlank()) setArtworkUri(Uri.parse(song.thumbnail))
+            if (song.durationSec > 0) setDurationMs(song.durationSec * 1000)
+        }
+        .build()
+    return MediaItem.Builder()
+        .setMediaId(song.id)
+        .setMediaMetadata(metadata)
+        .build()
+}
