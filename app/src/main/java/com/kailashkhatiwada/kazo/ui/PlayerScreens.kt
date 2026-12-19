@@ -65,6 +65,7 @@ import com.kailashkhatiwada.kazo.data.LyricsRepo
 import com.kailashkhatiwada.kazo.data.LyricsResult
 import com.kailashkhatiwada.kazo.data.formatMs
 import com.kailashkhatiwada.kazo.player.PlayerController
+import com.kailashkhatiwada.kazo.player.PlayerService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,6 +74,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 @Composable
 fun MiniPlayer(vm: AppViewModel) {
     val state by PlayerController.state.collectAsState()
+    val status by PlayerService.status.collectAsState()
     val song = state.currentSong ?: return
     Surface(
         modifier = Modifier
@@ -101,7 +103,12 @@ fun MiniPlayer(vm: AppViewModel) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        song.artist,
+                        when {
+                            status != null -> status!!
+                            state.isBuffering ->
+                                "Buffering ${state.bufferedPercent}%…"
+                            else -> song.artist
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -140,6 +147,19 @@ fun NowPlayingScreen(vm: AppViewModel) {
     val state by PlayerController.state.collectAsState()
     val liked by vm.liked.collectAsState()
     val sleepLeft by PlayerController.sleepMinutesLeft.collectAsState()
+    val status by PlayerService.status.collectAsState()
+    var bufferingSince by remember { mutableStateOf(0L) }
+    LaunchedEffect(state.isBuffering, state.currentSong?.id) {
+        bufferingSince = if (state.isBuffering) System.currentTimeMillis() else 0L
+    }
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(bufferingSince) {
+        slow = false
+        if (bufferingSince > 0) {
+            kotlinx.coroutines.delay(12_000)
+            slow = true
+        }
+    }
     val song = state.currentSong
     var sleepDialog by remember { mutableStateOf(false) }
     var sliderValue by remember { mutableFloatStateOf(-1f) }
@@ -181,6 +201,29 @@ fun NowPlayingScreen(vm: AppViewModel) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (status != null || state.isBuffering) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                status ?: "Buffering ${state.bufferedPercent}%…",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        if (slow && state.isBuffering) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Taking too long? YouTube may be slow or blocking.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Row {
+                TextButton(onClick = { vm.retryPlayback() }) { Text("Retry") }
+                TextButton(onClick = { vm.playSoundCloudVersion() }) {
+                    Text("Play from SoundCloud")
+                }
+                TextButton(onClick = { vm.navigate(Screen.SignIn) }) { Text("Sign in") }
+            }
+        }
         Spacer(Modifier.height(18.dp))
 
         val duration = state.durationMs.coerceAtLeast(1)
