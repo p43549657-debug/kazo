@@ -53,7 +53,7 @@ import com.kailashkhatiwada.kazo.data.formatDuration
 import com.kailashkhatiwada.kazo.player.PlayerController
 
 @Composable
-fun CoverArt(url: String?, size: Int = 52, corner: Int = 8) {
+fun CoverArt(url: String?, size: Int = 58, corner: Int = 12) {
     Box(
         modifier = Modifier
             .size(size.dp)
@@ -94,7 +94,7 @@ fun SongRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onClick() }
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CoverArt(song.thumbnail)
@@ -266,7 +266,7 @@ fun CollectionRow(item: CollectionItem, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CoverArt(item.thumbnail, corner = if (item.kind == "artist") 26 else 8)
