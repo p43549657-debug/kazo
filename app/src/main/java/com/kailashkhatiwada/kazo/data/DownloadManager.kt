@@ -1,12 +1,15 @@
 package com.kailashkhatiwada.kazo.data
 
 import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -14,6 +17,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
+import java.util.concurrent.TimeUnit
 
 data class DownloadProgress(
     val songId: String,
@@ -23,10 +28,16 @@ data class DownloadProgress(
     val error: String? = null,
 )
 
-/** Downloads audio files for offline playback into app-private storage. */
+/** Downloads audio for offline playback. If the user picked a cloud
+ *  folder (Settings > Download settings, e.g. a Google Drive folder via
+ *  the system picker), files are written there and the document URI is
+ *  stored in the DB; otherwise app-private storage is used. */
 object DownloadManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
     private val jobs = mutableMapOf<String, Job>()
 
     private val _progress = MutableStateFlow<Map<String, DownloadProgress>>(emptyMap())
@@ -50,44 +61,99 @@ object DownloadManager {
                 } else {
                     ExtractorRepo.resolveAudioUrl(song, quality)
                 }
-                val safeName = song.id.hashCode().toUInt().toString(16) + ".audio"
-                val outFile = File(LibraryRepo.downloadsDir(appContext), safeName)
-                val tmpFile = File(outFile.parentFile, "$safeName.part")
+                val settings = SettingsStore(appContext).settings.first()
+                val cloudTree = settings.downloadFolderUri.takeIf { it.isNotBlank() }
                 val request = Request.Builder().url(streamUrl)
-                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36")
+                    .header(
+                        "User-Agent",
+                        "Mozilla/5.0 (Linux; Android 10; Infinix X657B) " +
+                            "AppleWebKit/537.36 (KHTML, like Gecko) " +
+                            "Chrome/120.0.6099.230 Mobile Safari/537.36",
+                    )
                     .build()
+                var storedPath = ""
+                var storedSize = 0L
                 client.newCall(request).execute().use { resp ->
                     if (!resp.isSuccessful) throw IOException("Download failed: HTTP ${resp.code}")
                     val body = resp.body ?: throw IOException("Download failed: empty response")
                     val total = body.contentLength()
+                    val output: OutputStream
+                    var tmpFile: File? = null
+                    var outFile: File? = null
+                    if (cloudTree != null) {
+                        val treeUri = Uri.parse(cloudTree)
+                        val hasPermission = appContext.contentResolver
+                            .persistedUriPermissions.any {
+                                it.uri == treeUri &&
+                                    (it.isWritePermission || it.isReadPermission)
+                            }
+                        if (!hasPermission) {
+                            throw IOException(
+                                "Cloud download folder permission was lost. " +
+                                    "Open Settings > Download settings and choose the " +
+                                    "folder again, then retry the download.",
+                            )
+                        }
+                        val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+                        val parentUri = DocumentsContract.buildDocumentUriUsingTree(
+                            treeUri, parentDocId,
+                        )
+                        val displayName = (song.title + " - " + song.artist)
+                            .replace(Regex("[^A-Za-z0-9 _-]"), "").trim()
+                            .ifBlank { "Kazo song" } + " [" +
+                            song.id.hashCode().toUInt().toString(16) + "].m4a"
+                        val docUri = DocumentsContract.createDocument(
+                            appContext.contentResolver, parentUri, "audio/mp4", displayName,
+                        ) ?: throw IOException(
+                            "Could not create the file in your cloud folder. " +
+                                "Check the folder in Settings > Download settings.",
+                        )
+                        storedPath = docUri.toString()
+                        output = appContext.contentResolver.openOutputStream(docUri)
+                            ?: throw IOException("Could not open the cloud file for writing.")
+                    } else {
+                        val safeName = song.id.hashCode().toUInt().toString(16) + ".audio"
+                        outFile = File(LibraryRepo.downloadsDir(appContext), safeName)
+                        tmpFile = File(outFile.parentFile, "$safeName.part")
+                        output = tmpFile.outputStream()
+                    }
                     body.byteStream().use { input ->
-                        tmpFile.outputStream().use { output ->
+                        output.use { out ->
                             val buffer = ByteArray(64 * 1024)
                             var readTotal = 0L
                             var lastPercent = -1
                             while (true) {
                                 val read = input.read(buffer)
                                 if (read < 0) break
-                                output.write(buffer, 0, read)
+                                out.write(buffer, 0, read)
                                 readTotal += read
-                                val percent = if (total > 0) (readTotal * 100 / total).toInt() else -1
+                                val percent =
+                                    if (total > 0) (readTotal * 100 / total).toInt() else -1
                                 if (percent != lastPercent) {
                                     lastPercent = percent
-                                    setProgress(DownloadProgress(song.id, song.title, percent))
+                                    setProgress(
+                                        DownloadProgress(song.id, song.title, percent),
+                                    )
                                 }
                             }
+                            storedSize = readTotal
                         }
                     }
-                }
-                if (!tmpFile.renameTo(outFile)) {
-                    tmpFile.copyTo(outFile, overwrite = true); tmpFile.delete()
+                    if (tmpFile != null && outFile != null) {
+                        if (!tmpFile.renameTo(outFile)) {
+                            tmpFile.copyTo(outFile, overwrite = true)
+                            tmpFile.delete()
+                        }
+                        storedPath = outFile.absolutePath
+                        storedSize = outFile.length()
+                    }
                 }
                 dao.insertDownload(
                     DownloadEntity(
                         songId = song.id, title = song.title, artist = song.artist,
                         durationSec = song.durationSec, thumbnail = song.thumbnail,
-                        source = song.source, filePath = outFile.absolutePath,
-                        sizeBytes = outFile.length(),
+                        source = song.source, filePath = storedPath,
+                        sizeBytes = storedSize,
                     ),
                 )
                 setProgress(DownloadProgress(song.id, song.title, 100, done = true))
@@ -106,7 +172,17 @@ object DownloadManager {
 
     suspend fun delete(context: Context, songId: String) = withContext(Dispatchers.IO) {
         val dao = KazoDatabase.get(context).dao()
-        dao.downloadById(songId)?.let { File(it.filePath).delete() }
+        dao.downloadById(songId)?.let { dl ->
+            runCatching {
+                if (dl.filePath.startsWith("content://")) {
+                    DocumentsContract.deleteDocument(
+                        context.contentResolver, Uri.parse(dl.filePath),
+                    )
+                } else {
+                    File(dl.filePath).delete()
+                }
+            }
+        }
         dao.deleteDownload(songId)
         _progress.update { it - songId }
     }
