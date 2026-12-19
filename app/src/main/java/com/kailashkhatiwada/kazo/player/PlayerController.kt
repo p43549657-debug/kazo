@@ -29,6 +29,7 @@ data class PlayerState(
     val shuffle: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val connected: Boolean = false,
+    val bufferedPercent: Int = 0,
 )
 
 /** UI-side handle to the playback service via MediaController. */
@@ -103,6 +104,7 @@ object PlayerController {
             durationMs = c.duration.coerceAtLeast(0),
             queue = queue,
             currentIndex = c.currentMediaItemIndex,
+            bufferedPercent = c.bufferedPercentage,
             shuffle = c.shuffleModeEnabled,
             repeatMode = c.repeatMode,
             connected = true,
@@ -116,6 +118,7 @@ object PlayerController {
             durationMs = c.duration.coerceAtLeast(0),
             isPlaying = c.isPlaying,
             isBuffering = c.playbackState == Player.STATE_BUFFERING,
+            bufferedPercent = c.bufferedPercentage,
         )
     }
 
