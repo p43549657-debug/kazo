@@ -139,6 +139,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- Mood home ----
+    private val _moodName = MutableStateFlow<String?>(null)
+    val moodName: StateFlow<String?> = _moodName
+    private val _moodSongs = MutableStateFlow<List<Song>>(emptyList())
+    val moodSongs: StateFlow<List<Song>> = _moodSongs
+    private val _moodError = MutableStateFlow<String?>(null)
+    val moodError: StateFlow<String?> = _moodError
+    private var moodJob: Job? = null
+
+    fun loadMood(name: String, query: String) {
+        moodJob?.cancel()
+        _moodName.value = name
+        _moodSongs.value = emptyList()
+        _moodError.value = null
+        moodJob = viewModelScope.launch {
+            _busy.value = true
+            try {
+                _moodSongs.value = ExtractorRepo.search(
+                    query, SearchKind.SONGS, Song.SOURCE_YOUTUBE,
+                ).songs
+                if (_moodSongs.value.isEmpty()) {
+                    _moodSongs.value = ExtractorRepo.search(
+                        query, SearchKind.SONGS, Song.SOURCE_SOUNDCLOUD,
+                    ).songs
+                }
+            } catch (e: Exception) {
+                // YouTube blocked/slow: fall back to SoundCloud for the mood.
+                val sc = runCatching {
+                    ExtractorRepo.search(query, SearchKind.SONGS, Song.SOURCE_SOUNDCLOUD).songs
+                }.getOrDefault(emptyList())
+                if (sc.isNotEmpty()) {
+                    _moodSongs.value = sc
+                } else {
+                    _moodError.value = e.message ?: e.toString()
+                }
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    fun clearMood() {
+        moodJob?.cancel()
+        _moodName.value = null
+        _moodSongs.value = emptyList()
+        _moodError.value = null
+    }
+
     // ---- Search ----
     val searchQuery = MutableStateFlow("")
     private val _suggestions = MutableStateFlow<List<String>>(emptyList())
@@ -332,6 +380,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playSongs(songs: List<Song>, startIndex: Int = 0) {
         PlayerController.playSongs(songs, startIndex)
+    }
+
+    /** Retry the current song from scratch (fresh stream resolve). */
+    fun retryPlayback() {
+        val song = PlayerController.state.value.currentSong ?: return
+        com.kailashkhatiwada.kazo.player.PlayerService.clearError()
+        PlayerController.playSong(song)
+    }
+
+    /** Manually play the SoundCloud version of the current song. */
+    fun playSoundCloudVersion() {
+        val song = PlayerController.state.value.currentSong ?: return
+        viewModelScope.launch {
+            showMessage("Searching SoundCloud for \"${song.title}\"…")
+            val fallback = ExtractorRepo.soundCloudFallback(song)
+            if (fallback == null) {
+                showMessage("No SoundCloud version found for this song")
+            } else {
+                com.kailashkhatiwada.kazo.player.PlayerService.clearError()
+                PlayerController.playSong(fallback)
+                showMessage("Playing from SoundCloud")
+            }
+        }
     }
 
     fun playSmartShuffle(songs: List<Song>) {
