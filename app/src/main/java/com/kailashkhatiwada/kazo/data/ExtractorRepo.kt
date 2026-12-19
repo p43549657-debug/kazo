@@ -3,6 +3,7 @@ package com.kailashkhatiwada.kazo.data
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.Image
@@ -37,8 +38,9 @@ import java.util.concurrent.TimeUnit
  *  requests. Never logs cookies. */
 class KazoDownloader(private val appContext: Context) : Downloader() {
     private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(25, TimeUnit.SECONDS)
         .build()
 
     @Throws(IOException::class, ReCaptchaException::class)
@@ -202,48 +204,89 @@ object ExtractorRepo {
                 .getOrDefault(emptyList())
         }
 
-    /** Resolve a playable audio stream URL for an online song. */
-    suspend fun resolveAudioUrl(song: Song, quality: AudioQuality): String =
-        withContext(Dispatchers.IO) {
-            val svc = service(song.source)
-            val info = try {
-                StreamInfo.getInfo(svc, song.id)
-            } catch (e: SignInConfirmNotBotException) {
-                throw IOException(
-                    "YouTube blocked playback: \"Sign in to confirm you're not a bot\". " +
-                        "Try: sign in from Settings, switch network, or play from SoundCloud. " +
-                        "Original error: ${e.message}",
-                )
-            }
-            val streams = info.audioStreams.filter {
-                it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
-            }
-            if (streams.isEmpty()) {
-                throw IOException(
-                    "No playable audio stream was returned for this song. " +
-                        (info.errors.firstOrNull()?.message ?: ""),
-                )
-            }
-            pickStream(streams, quality).content
-        }
+    // Cache resolved stream URLs briefly: googlevideo URLs expire, but
+    // re-tapping a song / retrying should not redo the slow extraction.
+    private data class CachedUrls(val urls: List<String>, val atMs: Long)
+    private val urlCache = mutableMapOf<String, CachedUrls>()
 
-    private fun pickStream(streams: List<AudioStream>, quality: AudioQuality): AudioStream {
-        // Prefer formats ExoPlayer handles everywhere (m4a/mp3), then bitrate.
+    /**
+     * Resolve playable audio stream URLs, best first (m4a/mp3 before
+     * opus/webm, then quality). Hard 25s cap so the UI can never spin
+     * forever; on timeout/failure the real error is thrown for display.
+     */
+    suspend fun resolveAudioUrls(song: Song, quality: AudioQuality): List<String> {
+        val key = song.id + "|" + quality.name
+        synchronized(urlCache) {
+            urlCache[key]?.let {
+                if (System.currentTimeMillis() - it.atMs < 25 * 60_000) return it.urls
+            }
+        }
+        val urls = withTimeoutOrNull(25_000) {
+            withContext(Dispatchers.IO) { resolveAudioUrlsBlocking(song, quality) }
+        } ?: throw IOException(
+            "Finding the audio stream took too long (25s). " +
+                "Your network or YouTube may be slow/blocking. Tap Retry, " +
+                "try SoundCloud, or sign in from Settings.",
+        )
+        synchronized(urlCache) { urlCache[key] = CachedUrls(urls, System.currentTimeMillis()) }
+        return urls
+    }
+
+    suspend fun resolveAudioUrl(song: Song, quality: AudioQuality): String =
+        resolveAudioUrls(song, quality).first()
+
+    private fun resolveAudioUrlsBlocking(song: Song, quality: AudioQuality): List<String> {
+        val svc = service(song.source)
+        val info = try {
+            StreamInfo.getInfo(svc, song.id)
+        } catch (e: SignInConfirmNotBotException) {
+            throw IOException(
+                "YouTube blocked playback: \"Sign in to confirm you're not a bot\". " +
+                    "Try: sign in from Settings, switch network, or play from SoundCloud. " +
+                    "Original error: ${e.message}",
+            )
+        }
+        val streams = info.audioStreams.filter {
+            it.isUrl && it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
+        }
+        if (streams.isEmpty()) {
+            throw IOException(
+                "No playable audio stream was returned for this song. " +
+                    (info.errors.firstOrNull()?.message ?: ""),
+            )
+        }
+        return orderStreams(streams, quality).map { it.content }.distinct()
+    }
+
+    /** Ordered candidates: safest format first, then quality preference. */
+    private fun orderStreams(streams: List<AudioStream>, quality: AudioQuality): List<AudioStream> {
         fun formatRank(s: AudioStream): Int = when (s.format?.suffix?.lowercase()) {
             "m4a", "mp3" -> 0
             "opus", "ogg" -> 1
             else -> 2
         }
-        val sorted = streams.sortedWith(
-            compareBy<AudioStream> { formatRank(it) }
-                .thenByDescending { it.averageBitrate },
+        val byFormat = streams.sortedWith(
+            compareBy<AudioStream> { formatRank(it) }.thenByDescending { it.averageBitrate },
         )
-        return when (quality) {
-            AudioQuality.HIGH -> sorted.first()
-            AudioQuality.NORMAL -> sorted.firstOrNull { it.averageBitrate in 1..192_000 }
-                ?: sorted[sorted.size / 2]
-            AudioQuality.DATA_SAVER -> sorted.lastOrNull { it.averageBitrate > 0 }
-                ?: sorted.last()
+        val preferred = when (quality) {
+            AudioQuality.HIGH -> byFormat
+            AudioQuality.NORMAL ->
+                byFormat.filter { it.averageBitrate in 1..192_000 } + byFormat
+            AudioQuality.DATA_SAVER ->
+                byFormat.filter { it.averageBitrate > 0 }.sortedBy { it.averageBitrate } + byFormat
+        }
+        return preferred.distinctBy { it.content }
+    }
+
+    /** Automatic fallback: find the same song on SoundCloud. */
+    suspend fun soundCloudFallback(song: Song): Song? {
+        if (song.source == Song.SOURCE_SOUNDCLOUD || song.isLocal) return null
+        val query = listOf(song.title, song.artist).filter { it.isNotBlank() }
+            .joinToString(" ")
+        return withTimeoutOrNull(20_000) {
+            runCatching {
+                search(query, SearchKind.SONGS, Song.SOURCE_SOUNDCLOUD).songs.firstOrNull()
+            }.getOrNull()
         }
     }
 
