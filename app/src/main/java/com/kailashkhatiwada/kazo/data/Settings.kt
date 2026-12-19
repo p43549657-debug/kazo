@@ -13,6 +13,12 @@ private val Context.dataStore by preferencesDataStore(name = "kazo_settings")
 
 enum class ThemeMode { DARK, AMOLED, DYNAMIC }
 enum class AudioQuality { DATA_SAVER, NORMAL, HIGH }
+enum class AccentColor(val label: String, val argb: Long) {
+    VIOLET("Violet", 0xFFB79CFF), PINK("Pink", 0xFFFF7EB6),
+    ORANGE("Orange", 0xFFFFB26B), GREEN("Green", 0xFF7BE0A3),
+    BLUE("Blue", 0xFF7DD3FC), RED("Red", 0xFFFF8A80),
+    GOLD("Gold", 0xFFFFD166),
+}
 
 data class KazoSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
@@ -23,6 +29,10 @@ data class KazoSettings(
     val floatingPlayer: Boolean = false,
     val lastFmEnabled: Boolean = false,
     val sleepTimerMin: Int = 0,
+    val accent: AccentColor = AccentColor.VIOLET,
+    /** SAF tree URI of the user's cloud download folder (e.g. Drive). */
+    val downloadFolderUri: String = "",
+    val downloadFolderName: String = "",
 )
 
 class SettingsStore(private val context: Context) {
@@ -34,6 +44,9 @@ class SettingsStore(private val context: Context) {
         val BIOMETRIC = booleanPreferencesKey("biometric_lock")
         val FLOATING = booleanPreferencesKey("floating_player")
         val LASTFM = booleanPreferencesKey("lastfm_enabled")
+        val ACCENT = stringPreferencesKey("accent_color")
+        val DL_FOLDER = stringPreferencesKey("download_folder_uri")
+        val DL_FOLDER_NAME = stringPreferencesKey("download_folder_name")
     }
 
     val settings: Flow<KazoSettings> = context.dataStore.data.map { p ->
@@ -45,6 +58,10 @@ class SettingsStore(private val context: Context) {
             biometricLock = p[Keys.BIOMETRIC] ?: false,
             floatingPlayer = p[Keys.FLOATING] ?: false,
             lastFmEnabled = p[Keys.LASTFM] ?: false,
+            accent = runCatching { AccentColor.valueOf(p[Keys.ACCENT] ?: "VIOLET") }
+                .getOrDefault(AccentColor.VIOLET),
+            downloadFolderUri = p[Keys.DL_FOLDER] ?: "",
+            downloadFolderName = p[Keys.DL_FOLDER_NAME] ?: "",
         )
     }
 
@@ -55,6 +72,9 @@ class SettingsStore(private val context: Context) {
     suspend fun setBiometric(v: Boolean) = context.dataStore.edit { it[Keys.BIOMETRIC] = v }
     suspend fun setFloating(v: Boolean) = context.dataStore.edit { it[Keys.FLOATING] = v }
     suspend fun setLastFm(v: Boolean) = context.dataStore.edit { it[Keys.LASTFM] = v }
+    suspend fun setAccent(v: AccentColor) = context.dataStore.edit { it[Keys.ACCENT] = v.name }
+    suspend fun setDownloadFolder(uri: String, name: String) =
+        context.dataStore.edit { it[Keys.DL_FOLDER] = uri; it[Keys.DL_FOLDER_NAME] = name }
 }
 
 /** Secrets the user types in (API keys, sign-in cookie). Stored ONLY on the
