@@ -9,6 +9,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.kailashkhatiwada.kazo.data.AccentColor
 import com.kailashkhatiwada.kazo.data.ThemeMode
 
 private val KazoDark = darkColorScheme(
@@ -31,7 +32,11 @@ private val KazoAmoled = KazoDark.copy(
 )
 
 @Composable
-fun KazoTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
+fun KazoTheme(
+    themeMode: ThemeMode,
+    accent: AccentColor = AccentColor.VIOLET,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val colorScheme = when (themeMode) {
         ThemeMode.AMOLED -> KazoAmoled
@@ -44,6 +49,9 @@ fun KazoTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
             }
         }
         ThemeMode.DARK -> KazoDark
+    }.let { scheme ->
+        if (themeMode == ThemeMode.DYNAMIC) scheme
+        else scheme.copy(primary = Color(accent.argb))
     }
     MaterialTheme(colorScheme = colorScheme, content = content)
 }
