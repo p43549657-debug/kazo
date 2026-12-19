@@ -5,7 +5,12 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent as AndroidIntent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Row
@@ -14,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudDownload
@@ -42,10 +49,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.kailashkhatiwada.kazo.data.AccentColor
 import com.kailashkhatiwada.kazo.data.AudioQuality
 import com.kailashkhatiwada.kazo.data.Secrets
 import com.kailashkhatiwada.kazo.data.ThemeMode
@@ -84,15 +94,52 @@ fun SettingsScreen(vm: AppViewModel) {
         }
     }
 
+    val folderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                val flags = AndroidIntent.FLAG_GRANT_READ_URI_PERMISSION or
+                    AndroidIntent.FLAG_GRANT_WRITE_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+            }
+            val name = uri.lastPathSegment?.substringAfterLast(':')
+                ?.substringAfterLast('/') ?: "Cloud folder"
+            scope.launch {
+                vm.settingsStore.setDownloadFolder(uri.toString(), name)
+                vm.showMessage("Downloads will save to cloud folder: $name ☁")
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 100.dp),
+            .padding(bottom = 110.dp),
     ) {
-        SectionTitle("Settings ⚙")
+        Text(
+            "Settings",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 20.dp, top = 24.dp),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Kazo • Developed by Kailash Khatiwada",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
+        Text(
+            "Free & open source (GPL-3.0) • No ads • No tracking\n" +
+                "Music source: YouTube Music & SoundCloud via NewPipe Extractor",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        )
 
-        SettingsGroup("Account")
+        SettingsGroup("Accounts")
         val signedIn = Secrets.get(context, Secrets.YOUTUBE_COOKIE).isNotBlank()
         SettingsRow(
             icon = { Icon(Icons.Filled.AccountCircle, null) },
@@ -107,7 +154,7 @@ fun SettingsScreen(vm: AppViewModel) {
             }
         }
 
-        SettingsGroup("Theme")
+        SettingsGroup("Theme & colors")
         Row(modifier = Modifier.padding(horizontal = 16.dp)) {
             ThemeMode.entries.forEach { mode ->
                 FilterChip(
@@ -126,6 +173,85 @@ fun SettingsScreen(vm: AppViewModel) {
                 Spacer(Modifier.width(8.dp))
             }
         }
+
+        Text(
+            "Accent color",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            AccentColor.entries.forEach { accent ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(accent.argb))
+                            .then(
+                                if (settings.accent == accent) {
+                                    Modifier.border(
+                                        3.dp, MaterialTheme.colorScheme.onSurface,
+                                        CircleShape,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .clickable {
+                                scope.launch { vm.settingsStore.setAccent(accent) }
+                            },
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(accent.label, style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.width(14.dp))
+            }
+        }
+
+        SettingsGroup("Download settings")
+        Text(
+            if (settings.downloadFolderName.isNotBlank()) {
+                "☁ Cloud download folder: ${settings.downloadFolderName}\n" +
+                    "New downloads save there (e.g. Google Drive) and still " +
+                    "play offline in Kazo."
+            } else {
+                "Downloads currently save on this phone. Choose a cloud " +
+                    "folder (Google Drive etc.) and downloads will save there."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Row(modifier = Modifier.padding(16.dp)) {
+            Button(onClick = { folderLauncher.launch(null) }) {
+                Icon(Icons.Filled.CloudDownload, null)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    if (settings.downloadFolderName.isBlank()) {
+                        "Choose cloud folder"
+                    } else {
+                        "Change cloud folder"
+                    },
+                )
+            }
+            if (settings.downloadFolderName.isNotBlank()) {
+                Spacer(Modifier.width(10.dp))
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        vm.settingsStore.setDownloadFolder("", "")
+                        vm.showMessage("Downloads will save on this phone")
+                    }
+                }) { Text("Use phone storage") }
+            }
+        }
+        ToggleRow(
+            title = "Smart downloads",
+            subtitle = "Auto-download liked songs when on Wi-Fi",
+            checked = settings.smartDownloads,
+        ) { scope.launch { vm.settingsStore.setSmartDownloads(it) } }
 
         SettingsGroup("Audio quality")
         Row(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -174,12 +300,6 @@ fun SettingsScreen(vm: AppViewModel) {
             steps = 9,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
-
-        ToggleRow(
-            title = "Smart downloads",
-            subtitle = "Auto-download liked songs when on Wi-Fi",
-            checked = settings.smartDownloads,
-        ) { scope.launch { vm.settingsStore.setSmartDownloads(it) } }
 
         ToggleRow(
             title = "Floating mini-player",
@@ -272,7 +392,7 @@ fun SettingsScreen(vm: AppViewModel) {
             subtitle = "NewPipe, NewPipe Extractor and more",
         ) { vm.navigate(Screen.Credits) }
         Text(
-            "Kazo 1.0.0 • Free & open source (GPL-3.0) • Made for learning",
+            "Kazo 1.1.0 • Developed by Kailash Khatiwada • Free & open source (GPL-3.0)",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
