@@ -14,7 +14,11 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -27,6 +31,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,7 +97,7 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val settings by vm.settings.collectAsState()
-            KazoTheme(themeMode = settings.themeMode) {
+            KazoTheme(themeMode = settings.themeMode, accent = settings.accent) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -171,12 +177,8 @@ private fun KazoRoot(vm: AppViewModel) {
             vm.clearMessage()
         }
     }
-    LaunchedEffect(playerError) {
-        playerError?.let {
-            snackbarHostState.showSnackbar(it)
-            PlayerService.clearError()
-        }
-    }
+    // Playback errors stay visible with recovery actions (Retry /
+    // SoundCloud / Sign in) instead of a disappearing snackbar.
 
     BackHandler(enabled = screen !is Screen.Home) {
         if (!vm.goBack()) vm.goTab(Screen.Home)
@@ -197,6 +199,35 @@ private fun KazoRoot(vm: AppViewModel) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             Column {
+                val errorText = playerError
+                if (errorText != null) {
+                    Surface(color = MaterialTheme.colorScheme.errorContainer) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                            Text(
+                                errorText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row {
+                                Button(onClick = { vm.retryPlayback() }) { Text("Retry") }
+                                Spacer(Modifier.width(8.dp))
+                                OutlinedButton(onClick = { vm.playSoundCloudVersion() }) {
+                                    Text("SoundCloud")
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                OutlinedButton(onClick = {
+                                    PlayerService.clearError()
+                                    vm.navigate(Screen.SignIn)
+                                }) { Text("Sign in") }
+                                Spacer(Modifier.width(8.dp))
+                                OutlinedButton(onClick = { PlayerService.clearError() }) {
+                                    Text("Dismiss")
+                                }
+                            }
+                        }
+                    }
+                }
                 if (showMiniPlayer) MiniPlayer(vm)
                 NavigationBar {
                     NavigationBarItem(
