@@ -57,30 +57,90 @@ import com.kailashkhatiwada.kazo.data.LibraryRepo
 import com.kailashkhatiwada.kazo.data.Song
 import com.kailashkhatiwada.kazo.player.PlayerController
 
+/** Menu 3 — Library: Downloads, Liked songs, Playlists (+ more below). */
 @Composable
 fun LibraryScreen(vm: AppViewModel) {
     val liked by vm.liked.collectAsState()
     val downloads by vm.downloads.collectAsState()
     val playlists by vm.playlists.collectAsState()
     val history by vm.history.collectAsState()
+    val settings by vm.settings.collectAsState()
+    var creating by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        item { SectionTitle("Your library") }
+        item {
+            Text(
+                "Library",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp),
+            )
+        }
+        item {
+            LibraryEntry(
+                Icons.Filled.CloudDownload, "Downloads",
+                "${downloads.size} songs offline" +
+                    if (settings.downloadFolderName.isNotBlank()) {
+                        " • cloud: ${settings.downloadFolderName}"
+                    } else {
+                        " • on this phone"
+                    },
+            ) { vm.navigate(Screen.Downloads) }
+        }
         item {
             LibraryEntry(Icons.Filled.Favorite, "Liked songs", "${liked.size} songs") {
                 vm.navigate(Screen.Liked)
             }
         }
+        item { SectionTitle("Playlists") }
         item {
-            LibraryEntry(Icons.Filled.Download, "Downloads", "${downloads.size} songs offline") {
-                vm.navigate(Screen.Downloads)
+            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Button(onClick = { creating = true }) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Create playlist")
+                }
             }
         }
-        item {
-            LibraryEntry(Icons.Filled.QueueMusic, "Playlists", "${playlists.size} playlists") {
-                vm.navigate(Screen.Playlists)
+        if (playlists.isEmpty()) {
+            item {
+                Text(
+                    "No playlists yet. Create one, then add songs with ⋮ → Add to playlist.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                )
             }
         }
+        items(playlists) { playlist ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        vm.navigate(Screen.PlaylistDetail(playlist.id, playlist.name))
+                    }
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Filled.QueueMusic,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    playlist.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { vm.deletePlaylist(playlist.id) }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Delete playlist")
+                }
+            }
+        }
+        item { Spacer(Modifier.height(18.dp)) }
+        item { SectionTitle("More") }
         item {
             LibraryEntry(Icons.Filled.History, "History", "${history.size} recently played") {
                 vm.navigate(Screen.History)
@@ -106,7 +166,32 @@ fun LibraryScreen(vm: AppViewModel) {
                 vm.navigate(Screen.Stats)
             }
         }
-        item { Spacer(Modifier.height(90.dp)) }
+        item { Spacer(Modifier.height(110.dp)) }
+    }
+
+    if (creating) {
+        AlertDialog(
+            onDismissRequest = { creating = false },
+            title = { Text("New playlist") },
+            text = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text("Name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.createPlaylist(newName)
+                    newName = ""
+                    creating = false
+                }) { Text("Create") }
+            },
+            dismissButton = {
+                TextButton(onClick = { creating = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -121,16 +206,16 @@ private fun LibraryEntry(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(18.dp))
         Column {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(
                 subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -218,13 +303,20 @@ fun DownloadsScreen(vm: AppViewModel) {
     val downloads by vm.downloads.collectAsState()
     val entities by vm.downloadEntities.collectAsState()
     val progress by vm.downloadProgress.collectAsState()
+    val settings by vm.settings.collectAsState()
     val active = progress.values.filter { !it.done && it.error == null }
     val totalMb = entities.sumOf { it.sizeBytes } / (1024.0 * 1024.0)
 
     Column(modifier = Modifier.fillMaxSize()) {
         SectionTitle("Downloads ⬇")
         Text(
-            "Offline library • ${downloads.size} songs • %.1f MB".format(totalMb),
+            "Offline library • ${downloads.size} songs • %.1f MB".format(totalMb) +
+                if (settings.downloadFolderName.isNotBlank()) {
+                    "\n☁ Cloud folder: ${settings.downloadFolderName}"
+                } else {
+                    "\nStored on this phone. Pick a cloud folder in " +
+                        "Settings > Download settings."
+                },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),
