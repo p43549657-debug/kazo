@@ -10,7 +10,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -37,7 +40,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import java.io.File
 
 /**
@@ -58,6 +66,9 @@ class PlayerService : MediaLibraryService() {
     private var lastScrobbledId: String? = null
     private var playStartedAtMs: Long = 0
     private var currentSongForStats: Song? = null
+    private var resolveJob: Job? = null
+    private val candidateUrls = mutableMapOf<String, ArrayDeque<String>>()
+    private val fallbackTried = mutableSetOf<String>()
 
     companion object {
         const val ACTION_TOGGLE = "com.kailashkhatiwada.kazo.action.TOGGLE"
@@ -66,14 +77,33 @@ class PlayerService : MediaLibraryService() {
 
         private val _lastError = MutableStateFlow<String?>(null)
         val lastError: StateFlow<String?> = _lastError
-        fun clearError() { _lastError.value = null }
+        fun clearError() { _lastError.value = null; _status.value = null }
         fun reportError(message: String) { _lastError.value = message }
+
+        /** Human-readable loading status ("Finding audio stream…", etc.)
+         *  shown in mini player / Now Playing instead of a bare spinner. */
+        private val _status = MutableStateFlow<String?>(null)
+        val status: StateFlow<String?> = _status
+        fun reportStatus(message: String?) { _status.value = message }
     }
 
     override fun onCreate() {
         super.onCreate()
         ExtractorRepo.init(this)
+        val httpClient = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .build()
+        val dataSourceFactory = DefaultDataSource.Factory(
+            this,
+            OkHttpDataSource.Factory(httpClient)
+                .setUserAgent(
+                    "Mozilla/5.0 (Linux; Android 10; Infinix X657B) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36",
+                ),
+        )
         player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -141,6 +171,8 @@ class PlayerService : MediaLibraryService() {
             currentSongForStats = song
             playStartedAtMs = System.currentTimeMillis()
             if (song != null) {
+                ensureResolved(player.currentMediaItemIndex)
+                ensureResolved(player.currentMediaItemIndex + 1)
                 KazoWidgetProvider.update(this@PlayerService, song.title, song.artist, player.isPlaying)
                 scope.launch(Dispatchers.IO) {
                     val dao = KazoDatabase.get(this@PlayerService).dao()
@@ -174,9 +206,25 @@ class PlayerService : MediaLibraryService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            val resolveError = _lastError.value
-            _lastError.value = resolveError
-                ?: "Playback failed: ${error.message ?: error.errorCodeName}"
+            val song = songFromItem(player.currentMediaItem)
+            val detail = error.message ?: error.errorCodeName
+            if (song != null && !song.isLocal) {
+                val next = synchronized(candidateUrls) {
+                    candidateUrls[song.id]?.removeFirstOrNull()
+                }
+                if (next != null) {
+                    reportStatus("That stream failed, trying another format…")
+                    replaceCurrentUri(next)
+                    return
+                }
+                if (fallbackTried.add(song.id)) {
+                    trySoundCloudFallback(song, detail)
+                    return
+                }
+            }
+            reportStatus(null)
+            _lastError.value =
+                "Could not play \"${song?.title ?: "song"}\": $detail"
         }
     }
 
@@ -207,42 +255,171 @@ class PlayerService : MediaLibraryService() {
         )
     }
 
-    /** Resolve stream URLs for items being added to the queue. */
+    private fun localUri(song: Song): String? {
+        val path = song.localPath?.takeIf { it.isNotBlank() } ?: return null
+        return when {
+            path.startsWith("content://") || path.startsWith("file://") ||
+                path.startsWith("http") -> path
+            path.startsWith("/") -> Uri.fromFile(File(path)).toString()
+            else -> null
+        }
+    }
+
+    /** Resolve one song to a playable URI. Throws with a real message. */
+    private suspend fun resolveSongUri(song: Song, quality: AudioQuality): String {
+        localUri(song)?.let { return it }
+        val dao = KazoDatabase.get(this).dao()
+        dao.downloadById(song.id)?.let { dl ->
+            val p = dl.filePath
+            return if (p.startsWith("content://") || p.startsWith("file://")) p
+            else Uri.fromFile(File(p)).toString()
+        }
+        val urls = ExtractorRepo.resolveAudioUrls(song, quality)
+        synchronized(candidateUrls) {
+            candidateUrls[song.id] = ArrayDeque(urls.drop(1))
+        }
+        return urls.first()
+    }
+
+    /**
+     * Resolve items being added. Only the first two are resolved now
+     * (in parallel, each hard-capped) so playback starts fast even for a
+     * long queue; the rest are resolved just-in-time on transition.
+     * Previously every queued song was resolved one-by-one first, which
+     * left the spinner running for minutes.
+     */
     private fun resolveItems(items: List<MediaItem>): ListenableFuture<List<MediaItem>> {
+        resolveJob?.cancel() // stale resolve from a previous tap
         val future = SettableFuture.create<List<MediaItem>>()
-        scope.launch(Dispatchers.IO) {
+        resolveJob = scope.launch(Dispatchers.IO) {
             try {
                 val quality = SettingsStore(this@PlayerService).settings.first().quality
-                val dao = KazoDatabase.get(this@PlayerService).dao()
-                val resolved = items.map { item ->
-                    val song = songFromItem(item)
-                    if (song == null) return@map item
-                    val uri: String = try {
-                        when {
-                            !song.localPath.isNullOrBlank() &&
-                                (song.localPath.startsWith("/") || song.localPath.startsWith("content://") ||
-                                    song.localPath.startsWith("file://")) ->
-                                if (song.localPath.startsWith("/")) Uri.fromFile(File(song.localPath)).toString()
-                                else song.localPath
-                            dao.downloadById(song.id) != null ->
-                                Uri.fromFile(File(dao.downloadById(song.id)!!.filePath)).toString()
-                            else -> ExtractorRepo.resolveAudioUrl(song, quality)
+                val firstSong = items.firstOrNull()?.let { songFromItem(it) }
+                if (firstSong != null && !firstSong.isLocal) {
+                    reportStatus("Finding audio stream for \"${firstSong.title}\"…")
+                }
+                val resolved = coroutineScope {
+                    items.mapIndexed { index, item ->
+                        async {
+                            val song = songFromItem(item) ?: return@async item
+                            if (index >= 2 && localUri(song) == null) {
+                                return@async item.buildUpon()
+                                    .setUri("kazo://pending/${Uri.encode(song.id)}")
+                                    .build()
+                            }
+                            val uri = try {
+                                resolveSongUri(song, quality)
+                            } catch (e: Exception) {
+                                if (index == 0) {
+                                    _lastError.value =
+                                        "Could not play \"${song.title}\": ${e.message}"
+                                    reportStatus(null)
+                                }
+                                "kazo://unresolved/${Uri.encode(song.id)}"
+                            }
+                            item.buildUpon().setUri(uri).build()
                         }
-                    } catch (e: Exception) {
-                        _lastError.value = "Could not play \"${song.title}\": ${e.message}"
-                        // Give ExoPlayer an unplayable URI so the error surfaces
-                        // instead of silently skipping with no explanation.
-                        "kazo://unresolved/${Uri.encode(song.id)}"
-                    }
-                    item.buildUpon().setUri(uri).build()
+                    }.map { it.await() }
+                }
+                if (resolved.firstOrNull()?.localConfiguration?.uri?.scheme == "kazo") {
+                    // first item failed; error already reported
+                } else {
+                    reportStatus("Buffering…")
                 }
                 future.set(resolved)
             } catch (e: Exception) {
-                _lastError.value = "Playback setup failed: ${e.message}"
-                future.set(items)
+                if (e is kotlinx.coroutines.CancellationException) {
+                    future.set(items)
+                } else {
+                    _lastError.value = "Playback setup failed: ${e.message}"
+                    reportStatus(null)
+                    future.set(items)
+                }
             }
         }
         return future
+    }
+
+    /** Resolve a pending queue item in place (current or next). */
+    private fun ensureResolved(index: Int) {
+        if (index < 0 || index >= player.mediaItemCount) return
+        val item = player.getMediaItemAt(index)
+        val uri = item.localConfiguration?.uri ?: return
+        if (uri.scheme != "kazo") return
+        val song = songFromItem(item) ?: return
+        val isCurrent = index == player.currentMediaItemIndex
+        scope.launch(Dispatchers.IO) {
+            try {
+                if (isCurrent) reportStatus("Finding audio stream for \"${song.title}\"…")
+                val quality = SettingsStore(this@PlayerService).settings.first().quality
+                val resolvedUri = resolveSongUri(song, quality)
+                launch(Dispatchers.Main) {
+                    if (index < player.mediaItemCount &&
+                        player.getMediaItemAt(index).mediaId == item.mediaId
+                    ) {
+                        val pos = if (isCurrent) player.currentPosition else 0
+                        player.replaceMediaItem(
+                            index, item.buildUpon().setUri(resolvedUri).build(),
+                        )
+                        if (isCurrent) {
+                            player.seekTo(index, pos)
+                            player.prepare()
+                            player.play()
+                            reportStatus("Buffering…")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                if (isCurrent) {
+                    val detail = e.message ?: e.toString()
+                    if (fallbackTried.add(song.id)) {
+                        trySoundCloudFallback(song, detail)
+                    } else {
+                        reportStatus(null)
+                        _lastError.value = "Could not play \"${song.title}\": $detail"
+                    }
+                }
+            }
+        }
+    }
+
+    private fun replaceCurrentUri(uri: String) {
+        val index = player.currentMediaItemIndex
+        val item = player.currentMediaItem ?: return
+        player.replaceMediaItem(index, item.buildUpon().setUri(uri).build())
+        player.seekTo(index, 0)
+        player.prepare()
+        player.play()
+    }
+
+    /** YouTube failed: automatically try the same song on SoundCloud. */
+    private fun trySoundCloudFallback(song: Song, originalError: String) {
+        scope.launch(Dispatchers.IO) {
+            reportStatus("YouTube failed, trying SoundCloud…")
+            val fallback = ExtractorRepo.soundCloudFallback(song)
+            if (fallback == null) {
+                reportStatus(null)
+                _lastError.value = "Could not play \"${song.title}\": $originalError " +
+                    "(SoundCloud fallback found nothing either.)"
+                return@launch
+            }
+            try {
+                val quality = SettingsStore(this@PlayerService).settings.first().quality
+                val uri = resolveSongUri(fallback, quality)
+                launch(Dispatchers.Main) {
+                    val index = player.currentMediaItemIndex
+                    player.replaceMediaItem(index, songToMediaItem(fallback).buildUpon().setUri(uri).build())
+                    player.seekTo(index, 0)
+                    player.prepare()
+                    player.play()
+                    reportStatus("Playing from SoundCloud (YouTube was blocked)")
+                }
+            } catch (e: Exception) {
+                reportStatus(null)
+                _lastError.value = "Could not play \"${song.title}\": $originalError " +
+                    "SoundCloud also failed: ${e.message}"
+            }
+        }
     }
 
     private inner class LibraryCallback : MediaLibrarySession.Callback {
