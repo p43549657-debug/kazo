@@ -150,7 +150,12 @@ fun MainScreen(viewModel: MusicPlayerViewModel) {
     val onPlaylistScreen = currentDestination?.route?.startsWith("playlist/") == true
     val onPlaylistMakerScreen = currentDestination?.route == "playlist_maker"
     val onAiScreen = currentDestination?.route == "gemini_guide"
-    val showBottomBar = (currentDestination.isTopLevelDestination() || onPlaylistScreen) && !onRingtoneScreen
+    val onCarModeScreen = currentDestination?.route == "car_mode"
+    // v2.3 tabs: bar shows on the five tabs and on feature screens (with
+    // their owning tab highlighted); hidden on focused screens such as
+    // search, artist, ringtone trimmer and car mode.
+    val showBottomBar = (currentDestination.parentTabRoute() != null || onPlaylistScreen) &&
+        !onRingtoneScreen && !onCarModeScreen
     val isMiniPlayerSuppressed = onSettingsScreen || isSelectionModeActive || onRingtoneScreen ||
         onPlaylistMakerScreen || onAiScreen
     val showMiniPlayerBar = currentTrack != null && (!isFloatingCollapsed || !microPlayerEnabled) && !isMiniPlayerSuppressed
@@ -187,7 +192,10 @@ fun MainScreen(viewModel: MusicPlayerViewModel) {
     LaunchedEffect(lastTopLevelRoute, currentDestination) {
         if (restoredTopLevelRoute || currentDestination == null) return@LaunchedEffect
         restoredTopLevelRoute = true
-        if (lastTopLevelRoute != "home" && currentDestination.matchesRoute("home")) {
+        // Only restore v2.3 tabs; older builds may have saved search /
+        // downloads / settings, which are no longer tabs.
+        val isRestorableTab = topLevelDestinations.any { it.route == lastTopLevelRoute }
+        if (isRestorableTab && lastTopLevelRoute != "home" && currentDestination.matchesRoute("home")) {
             navController.navigate(lastTopLevelRoute) {
                 popUpTo(navController.graph.findStartDestination().id)
                 launchSingleTop = true
