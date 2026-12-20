@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.kailashkhatiwada.kazo.ui.theme.NeonPink
 
@@ -194,6 +195,46 @@ fun KazoTheme(
         baseScheme
     }
 
+    // Accessibility options (Kazo Lab): high contrast + larger text.
+    val accessibilityContext = LocalContext.current
+    val highContrast = com.kailashkhatiwada.kazo.ui.extras.KazoPlusPrefs
+        .highContrast(accessibilityContext)
+    val largeText = com.kailashkhatiwada.kazo.ui.extras.KazoPlusPrefs
+        .largeText(accessibilityContext)
+    val accessibleScheme = if (highContrast) {
+        colorScheme.copy(
+            background = if (darkTheme) Color.Black else Color.White,
+            surface = if (darkTheme) Color.Black else Color.White,
+            onBackground = if (darkTheme) Color.White else Color.Black,
+            onSurface = if (darkTheme) Color.White else Color.Black,
+            onSurfaceVariant = if (darkTheme) Color(0xFFEDE9FE) else Color(0xFF1E1B4B),
+            primary = if (darkTheme) Color(0xFFC4B5FD) else Color(0xFF5B21B6)
+        )
+    } else {
+        colorScheme
+    }
+    val accessibleTypography = if (largeText) {
+        Typography.copy(
+            bodyLarge = Typography.bodyLarge.copy(
+                fontSize = Typography.bodyLarge.fontSize * 1.18f,
+                lineHeight = Typography.bodyLarge.lineHeight * 1.18f
+            ),
+            bodyMedium = Typography.bodyMedium.copy(
+                fontSize = Typography.bodyMedium.fontSize * 1.18f,
+                lineHeight = Typography.bodyMedium.lineHeight * 1.18f
+            ),
+            titleMedium = Typography.titleMedium.copy(
+                fontSize = Typography.titleMedium.fontSize * 1.15f,
+                lineHeight = Typography.titleMedium.lineHeight * 1.15f
+            ),
+            labelSmall = Typography.labelSmall.copy(
+                fontSize = Typography.labelSmall.fontSize * 1.15f
+            )
+        )
+    } else {
+        Typography
+    }
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -208,8 +249,16 @@ fun KazoTheme(
     }
 
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
+        colorScheme = accessibleScheme,
+        typography = accessibleTypography,
+        // Kazo signature shapes: generous rounded corners everywhere.
+        shapes = androidx.compose.material3.Shapes(
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
+        ),
         content = content
     )
 }
