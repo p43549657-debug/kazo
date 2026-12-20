@@ -216,27 +216,60 @@ class AdvancedDownloadManager(
     }
 
     private suspend fun copyToCloudFolder(file: File) {
-        runCatching {
-            val settings = com.kailashkhatiwada.kazo.data.local.SettingsDataStore(context)
-            val treeUri = settings.cloudDownloadFolderUri.first()?.let { Uri.parse(it) } ?: return
-            val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
-            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId)
-            val mime = when (file.extension.lowercase()) {
-                "m4a" -> "audio/mp4"
-                "mp3" -> "audio/mpeg"
-                "opus", "ogg" -> "audio/ogg"
-                "flac" -> "audio/flac"
-                "webm" -> "audio/webm"
-                else -> "audio/*"
-            }
-            val docUri = DocumentsContract.createDocument(
-                context.contentResolver, parentDocUri, mime, file.name
-            ) ?: return
-            context.contentResolver.openOutputStream(docUri)?.use { out ->
-                file.inputStream().use { input -> input.copyTo(out) }
-            }
-            Log.d(TAG, "Copied download to cloud folder: ${file.name}")
-        }.onFailure { Log.w(TAG, "Cloud copy failed (local download kept)", it) }
+        // Reliable cloud copy: skip if same name+size already in the folder,
+        // verify bytes written, retry once. Local copy always kept.
+        repeat(2) { attempt ->
+            val done = runCatching {
+                val settings = com.kailashkhatiwada.kazo.data.local.SettingsDataStore(context)
+                val treeUri = settings.cloudDownloadFolderUri.first()?.let { Uri.parse(it) }
+                    ?: return@runCatching true
+                val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
+                val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId)
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+                var alreadyThere = false
+                context.contentResolver.query(
+                    childrenUri,
+                    arrayOf(
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_SIZE
+                    ),
+                    null, null, null
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val name = cursor.getString(0)
+                        val size = if (cursor.isNull(1)) -1L else cursor.getLong(1)
+                        if (name == file.name && size == file.length()) {
+                            alreadyThere = true
+                            break
+                        }
+                    }
+                }
+                if (alreadyThere) {
+                    Log.d(TAG, "Cloud copy skipped (already in folder): ${file.name}")
+                    return@runCatching true
+                }
+                val mime = when (file.extension.lowercase()) {
+                    "m4a" -> "audio/mp4"
+                    "mp3" -> "audio/mpeg"
+                    "opus", "ogg" -> "audio/ogg"
+                    "flac" -> "audio/flac"
+                    "webm" -> "audio/webm"
+                    else -> "audio/*"
+                }
+                val docUri = DocumentsContract.createDocument(
+                    context.contentResolver, parentDocUri, mime, file.name
+                ) ?: return@runCatching false
+                var written = 0L
+                context.contentResolver.openOutputStream(docUri)?.use { out ->
+                    file.inputStream().use { input -> written = input.copyTo(out) }
+                }
+                val ok = written == file.length()
+                Log.d(TAG, "Copied download to cloud folder: ${file.name} ($written bytes, ok=$ok)")
+                ok
+            }.onFailure { Log.w(TAG, "Cloud copy attempt ${attempt + 1} failed (local kept)", it) }
+                .getOrDefault(false)
+            if (done) return
+        }
     }
 
     fun downloadPlaylist(tracks: List<MusicItem>) {
