@@ -48,7 +48,11 @@ import com.kailashkhatiwada.kazo.model.MusicItem
 import com.kailashkhatiwada.kazo.model.PlaybackMediaMode
 import com.kailashkhatiwada.kazo.model.PlaybackState
 import com.kailashkhatiwada.kazo.ui.components.shimmerEffect
+import com.kailashkhatiwada.kazo.ui.player.KazoVinylDisc
 import com.kailashkhatiwada.kazo.ui.player.PlayerTransition
+import com.kailashkhatiwada.kazo.ui.playlist.rememberPlaylistDominantColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
 import com.kailashkhatiwada.kazo.ui.player.flyArtwork
 import com.kailashkhatiwada.kazo.ui.theme.Emerald500
 import com.kailashkhatiwada.kazo.ui.theme.PureBlack
@@ -77,7 +81,11 @@ internal fun PlayerTopModeHeader(
     ) {
         IconButton(
             onClick = onCollapse,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
         ) {
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
@@ -110,7 +118,8 @@ internal fun PlayerTopModeHeader(
                     .height(38.dp)
                     .width(pillSegmentWidth * 3)
                     .clip(RoundedCornerShape(19.dp))
-                    .background(Color.White.copy(alpha = 0.12f))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(19.dp))
             ) {
                 Box(
                     modifier = Modifier
@@ -118,7 +127,7 @@ internal fun PlayerTopModeHeader(
                         .width(pillSegmentWidth)
                         .offset(x = pillOffset)
                         .clip(RoundedCornerShape(19.dp))
-                        .background(Color.White)
+                        .background(com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient)
                 )
                 Row(
                     modifier = Modifier.fillMaxSize(),
@@ -141,7 +150,7 @@ internal fun PlayerTopModeHeader(
                         Icon(
                             imageVector = Icons.Default.MusicNote,
                             contentDescription = "Audio Mode",
-                            tint = if (playerModeIndex == 0) Color.Black else Color.White.copy(alpha = 0.78f),
+                            tint = if (playerModeIndex == 0) Color.White else Color.White.copy(alpha = 0.78f),
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -162,7 +171,7 @@ internal fun PlayerTopModeHeader(
                         Icon(
                             imageVector = Icons.Default.OndemandVideo,
                             contentDescription = "Video Mode",
-                            tint = if (playerModeIndex == 1) Color.Black else Color.White.copy(alpha = 0.78f),
+                            tint = if (playerModeIndex == 1) Color.White else Color.White.copy(alpha = 0.78f),
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -182,7 +191,7 @@ internal fun PlayerTopModeHeader(
                         Icon(
                             imageVector = Icons.Default.Lyrics,
                             contentDescription = "Lyrics Mode",
-                            tint = if (playerModeIndex == 2) Color.Black else Color.White.copy(alpha = 0.78f),
+                            tint = if (playerModeIndex == 2) Color.White else Color.White.copy(alpha = 0.78f),
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -193,7 +202,11 @@ internal fun PlayerTopModeHeader(
         // Menu Button -> opens the YouTube Music style action sheet
         IconButton(
             onClick = onShowOptionsSheet,
-            modifier = Modifier.size(48.dp)
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.10f))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
         ) {
             Icon(
                 imageVector = optionsIcon,
@@ -399,51 +412,27 @@ internal fun ColumnScope.PlayerArtworkOrVideoSection(
                     }
             ) { targetTrack ->
                 if (targetTrack != null) {
-                    var thumbUrl by remember(targetTrack.thumbnailUrl) {
-                        mutableStateOf(ThumbnailUtils.getHighQualityThumbnail(targetTrack.thumbnailUrl))
-                    }
-                    AsyncImage(
-                        model = thumbUrl,
-                        contentDescription = "Album Art",
+                    val discAccent = rememberPlaylistDominantColor(
+                        coverUrl = targetTrack.thumbnailUrl,
+                        fallbackColor = MaterialTheme.colorScheme.primary
+                    )
+                    KazoVinylDisc(
+                        thumbnailUrl = targetTrack.thumbnailUrl,
+                        title = targetTrack.title,
+                        isPlaying = playbackState.isPlaying,
+                        accent = discAccent,
                         modifier = Modifier
-                            .sizeIn(maxWidth = 350.dp, maxHeight = 350.dp)
-                            .fillMaxWidth(0.88f)
+                            .sizeIn(maxWidth = 340.dp, maxHeight = 340.dp)
+                            .fillMaxWidth(0.86f)
                             .aspectRatio(1f)
-                            .shadow(
-                                20.dp,
-                                RoundedCornerShape(
-                                    topStart = 36.dp, topEnd = 36.dp,
-                                    bottomEnd = 36.dp, bottomStart = 10.dp
-                                )
-                            )
-                            .clip(
-                                RoundedCornerShape(
-                                    topStart = 36.dp, topEnd = 36.dp,
-                                    bottomEnd = 36.dp, bottomStart = 10.dp
-                                )
-                            )
-                            .border(
-                                width = 2.dp,
-                                brush = com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient,
-                                shape = RoundedCornerShape(
-                                    topStart = 36.dp, topEnd = 36.dp,
-                                    bottomEnd = 36.dp, bottomStart = 10.dp
-                                )
-                            )
-                            .background(Zinc800),
-                        contentScale = ContentScale.Crop,
-                        onError = {
-                            val fallback = ThumbnailUtils.getMediumQualityThumbnail(targetTrack.thumbnailUrl)
-                            if (thumbUrl != fallback) thumbUrl = fallback
-                        }
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .sizeIn(maxWidth = 350.dp, maxHeight = 350.dp)
-                            .fillMaxWidth(0.88f)
+                            .sizeIn(maxWidth = 340.dp, maxHeight = 340.dp)
+                            .fillMaxWidth(0.86f)
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(CircleShape)
                             .shimmerEffect()
                     )
                 }
