@@ -963,7 +963,7 @@ fun ArtistMixMakerScreen(
                     subtitle = "${generated.size} songs · tap a song to play from there"
                 )
             }
-            items(generated, key = { it.id }) { item ->
+            items(generated.distinctBy { it.id }, key = { it.id }) { item ->
                 ExtrasSongRow(
                     item = item,
                     onClick = {
