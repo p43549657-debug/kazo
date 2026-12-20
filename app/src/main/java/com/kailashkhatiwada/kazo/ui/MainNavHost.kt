@@ -286,6 +286,12 @@ internal fun MainNavHost(
                 }
             )
         }
+        composable("screenshot_downloads") {
+            com.kailashkhatiwada.kazo.ui.extras.ScreenshotDownloadsScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
         composable("listening_stats") {
             com.kailashkhatiwada.kazo.ui.extras.ListeningStatsScreen(
                 viewModel = viewModel,
