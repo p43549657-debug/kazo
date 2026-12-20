@@ -371,14 +371,14 @@ fun KazoLabScreen(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        item(key = "lab_topbar") {
             KazoTopBar(
                 title = "Kazo Lab",
                 subtitle = "Advanced extras, made for you",
                 onBack = onBack
             )
         }
-        item {
+        item(key = "lab_artist_mix") {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -416,7 +416,7 @@ fun KazoLabScreen(
                 }
             }
         }
-        item {
+        item(key = "lab_smart_shuffle") {
             LabCard(
                 icon = Icons.Default.Shuffle,
                 title = "Smart Shuffle",
@@ -432,7 +432,7 @@ fun KazoLabScreen(
                 }
             )
         }
-        item {
+        item(key = "lab_shuffle_button") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -474,7 +474,7 @@ fun KazoLabScreen(
                 )
             }
         }
-        item {
+        item(key = "lab_stats") {
             LabCard(
                 icon = Icons.Default.GraphicEq,
                 title = "Your Listening Stats",
@@ -482,7 +482,7 @@ fun KazoLabScreen(
                 onClick = onOpenStats
             )
         }
-        item {
+        item(key = "lab_discover") {
             LabCard(
                 icon = Icons.Default.Search,
                 title = "Discover",
@@ -490,7 +490,7 @@ fun KazoLabScreen(
                 onClick = onOpenDiscover
             )
         }
-        item {
+        item(key = "lab_smart_downloads") {
             LabCard(
                 icon = Icons.Default.Download,
                 title = "Smart Downloads",
@@ -498,7 +498,7 @@ fun KazoLabScreen(
                 onClick = onOpenSmartDownloads
             )
         }
-        item {
+        item(key = "lab_duplicates") {
             LabCard(
                 icon = Icons.Default.DeleteSweep,
                 title = "Duplicate Cleaner",
@@ -506,7 +506,7 @@ fun KazoLabScreen(
                 onClick = onOpenDuplicates
             )
         }
-        item {
+        item(key = "lab_plus") {
             LabPlusSection(
                 viewModel = viewModel,
                 onOpenWrapped = onOpenWrapped,
@@ -963,7 +963,7 @@ fun ArtistMixMakerScreen(
                     subtitle = "${generated.size} songs · tap a song to play from there"
                 )
             }
-            items(generated.distinctBy { it.id }, key = { it.id }) { item ->
+            items(generated.distinctBy { it.id }, key = { "mix_${it.id}" }) { item ->
                 ExtrasSongRow(
                     item = item,
                     onClick = {
