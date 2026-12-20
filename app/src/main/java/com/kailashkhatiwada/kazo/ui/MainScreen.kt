@@ -133,6 +133,10 @@ fun MainScreen(viewModel: MusicPlayerViewModel) {
         }
     }
 
+    LaunchedEffect(Unit) {
+        com.kailashkhatiwada.kazo.ui.extras.maybeRunSmartDownloads(context, viewModel)
+    }
+
     val isYouTubeLoggedIn by viewModel.isYouTubeLoggedIn.collectAsStateWithLifecycle()
     LaunchedEffect(isYouTubeLoggedIn) {
         if (isYouTubeLoggedIn) viewModel.syncYouTubeLibrary()
@@ -152,7 +156,7 @@ fun MainScreen(viewModel: MusicPlayerViewModel) {
     val showMiniPlayerBar = currentTrack != null && (!isFloatingCollapsed || !microPlayerEnabled) && !isMiniPlayerSuppressed
     val showFloatingBubble = currentTrack != null && isFloatingCollapsed && microPlayerEnabled && !isMiniPlayerSuppressed
     val navigationBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val collapsedMiniPlayerBottomPadding = if (showBottomBar) navigationBarInset + bottomBarBaseHeight else navigationBarInset + 8.dp
+    val collapsedMiniPlayerBottomPadding = if (showBottomBar) navigationBarInset + bottomBarBaseHeight + 8.dp else navigationBarInset + 8.dp
     val contentBottomPadding = if (showBottomBar) navigationBarInset + bottomBarBaseHeight + (if (showMiniPlayerBar) 66.dp else 0.dp) else (if (showMiniPlayerBar) 74.dp else 0.dp)
 
     BackHandler(enabled = playerExpansion.value > 0.001f) {
@@ -348,7 +352,7 @@ fun MainScreen(viewModel: MusicPlayerViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = if (showBottomBar) 0.dp else 12.dp)
+                    .padding(horizontal = 12.dp)
                     .padding(bottom = collapsedMiniPlayerBottomPadding)
                     .graphicsLayer {
                         val progress = playerExpansion.value
@@ -397,7 +401,7 @@ fun MainScreen(viewModel: MusicPlayerViewModel) {
                     viewModel = viewModel,
                     onNavigateToPlayer = expandPlayer,
                     onCollapseToFloating = if (microPlayerEnabled) { { isFloatingCollapsed = true } } else null,
-                    isDocked = showBottomBar,
+                    isDocked = false,
                     modifier = Modifier.fillMaxWidth(),
                     transition = playerTransition
                 )
