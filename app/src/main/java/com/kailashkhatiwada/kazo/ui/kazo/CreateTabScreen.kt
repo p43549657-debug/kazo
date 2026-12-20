@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Sync
@@ -117,6 +118,18 @@ fun CreateTabScreen(
                 badge = "SIGNATURE",
                 filled = true,
                 onClick = { onOpenRoute(KazoRoutes.ARTIST_MIX) },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
+
+        item(key = "create_screenshot") {
+            KazoHubCard(
+                icon = Icons.Default.ImageSearch,
+                title = "Screenshot to Downloads",
+                subtitle = "Upload a photo of a song list — Kazo reads it and downloads every song.",
+                colors = KazoPalette.Ocean,
+                badge = "NEW",
+                onClick = { onOpenRoute(KazoRoutes.SCREENSHOT_DOWNLOADS) },
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
