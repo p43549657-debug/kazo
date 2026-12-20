@@ -57,6 +57,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.palette.graphics.Palette
+import coil.ImageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +77,39 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
+
+/** Ambient color: extract a vibrant color from the cover art
+ *  with Android Palette and wash the player background with it. */
+@Composable
+fun rememberAmbientColor(thumbnail: String?): Color {
+    val context = LocalContext.current
+    val fallback = MaterialTheme.colorScheme.primary
+    var color by remember(thumbnail) { mutableStateOf(fallback) }
+    LaunchedEffect(thumbnail) {
+        if (thumbnail.isNullOrBlank()) {
+            color = fallback
+            return@LaunchedEffect
+        }
+        val extracted = withContext(Dispatchers.IO) {
+            runCatching {
+                val request = ImageRequest.Builder(context)
+                    .data(thumbnail)
+                    .allowHardware(false)
+                    .size(160)
+                    .build()
+                val result = ImageLoader(context).execute(request)
+                val bitmap = (result as? SuccessResult)?.drawable?.let {
+                    (it as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                } ?: return@runCatching null
+                val palette = Palette.from(bitmap).generate()
+                val swatch = palette.vibrantSwatch ?: palette.dominantSwatch
+                swatch?.rgb?.let { Color(it) }
+            }.getOrNull()
+        }
+        color = extracted ?: fallback
+    }
+    return color
+}
 
 @Composable
 fun MiniPlayer(vm: AppViewModel) {
@@ -169,10 +209,19 @@ fun NowPlayingScreen(vm: AppViewModel) {
         return
     }
     val isLiked = liked.any { it.id == song.id }
+    val ambient = rememberAmbientColor(song.thumbnail)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        ambient.copy(alpha = 0.45f),
+                        MaterialTheme.colorScheme.background,
+                    ),
+                ),
+            )
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -515,8 +564,39 @@ fun LyricsScreen(vm: AppViewModel) {
                 ) {
                     itemsIndexed(lines) { index, line ->
                         val isCurrent = index == currentIndex
+                        val displayText =
+                            if (romanized) LyricsRepo.romanize(line.text) else line.text
+                        // Karaoke word glow: words already sung in the
+                        // current line light up in the accent color.
+                        val karaokeText = if (isCurrent) {
+                            val nextMs = lines.getOrNull(index + 1)?.timeMs
+                                ?: (line.timeMs + 4000)
+                            val span = (nextMs - line.timeMs).coerceAtLeast(1)
+                            val frac = ((state.positionMs - line.timeMs)
+                                .toFloat() / span).coerceIn(0f, 1f)
+                            val words = displayText.split(" ")
+                            val litCount = (words.size * frac).toInt()
+                            androidx.compose.ui.text.buildAnnotatedString {
+                                words.forEachIndexed { wi, word ->
+                                    if (wi > 0) append(" ")
+                                    val start = length
+                                    append(word)
+                                    if (wi < litCount) {
+                                        addStyle(
+                                            androidx.compose.ui.text.SpanStyle(
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.ExtraBold,
+                                            ),
+                                            start, length,
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            androidx.compose.ui.text.AnnotatedString(displayText)
+                        }
                         Text(
-                            text = if (romanized) LyricsRepo.romanize(line.text) else line.text,
+                            text = karaokeText,
                             style = if (isCurrent) {
                                 MaterialTheme.typography.titleLarge
                             } else {
