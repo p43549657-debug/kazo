@@ -66,6 +66,28 @@ class GeminiClient {
     }
 
     /**
+     * Reads a screenshot/photo of a song list with Gemini vision and returns
+     * one "Title - Artist" line per song, in exact top-to-bottom order.
+     */
+    suspend fun extractSongList(
+        apiKey: String,
+        model: String,
+        jpegBytes: ByteArray
+    ): List<String> = withContext(Dispatchers.IO) {
+        val encodedImage = Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
+        val body = buildIdentifyBody(
+            prompt = SONG_LIST_PROMPT,
+            mimeType = "image/jpeg",
+            base64Data = encodedImage,
+            jsonResponse = false
+        )
+        extractText(executeGenerate(apiKey, model, body))
+            .lines()
+            .map { it.trim().trim('-', '•', '*', ' ') }
+            .filter { it.isNotBlank() }
+    }
+
+    /**
      * Sends a short recorded clip. Gemini can use vocals/lyrics and melody, but
      * it is not a fingerprinting service, so the prompt asks it to stay honest
      * about low confidence.
@@ -155,7 +177,8 @@ class GeminiClient {
     private fun buildIdentifyBody(
         prompt: String,
         mimeType: String,
-        base64Data: String
+        base64Data: String,
+        jsonResponse: Boolean = true
     ): String = buildJsonObject {
         putJsonArray("contents") {
             addJsonObject {
@@ -172,8 +195,8 @@ class GeminiClient {
             }
         }
         putJsonObject("generationConfig") {
-            put("maxOutputTokens", 1200)
-            put("responseMimeType", "application/json")
+            put("maxOutputTokens", 2048)
+            if (jsonResponse) put("responseMimeType", "application/json")
         }
     }.toString()
 
