@@ -1,84 +1,50 @@
-# Kazo 🎵
+# Kazo
 
-A free, open-source, **ad-free** music app for Android — stream and download
-music in every language, with YouTube Music as the main source and SoundCloud
-as a fallback. Dark, modern, and light enough for a budget phone
-(tested target: Infinix Note 7 Lite, Android 10; supports Android 7–15).
+**Kazo** is a free, open-source, ad-free music player for Android — stream, play and
+download music with no ads, no tracking and no account required.
 
-- **No ads. No tracking. No analytics.** Your library, history, stats, API
-  keys and sign-in cookie stay on your phone.
-- **License:** GPL-3.0 (see `LICENSE`).
-- **Package:** `com.kailashkhatiwada.kazo`
-
-## Credits
-
-Kazo's YouTube Music / SoundCloud search and playback is powered by
-**[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)**,
-the open-source extraction library from the
-**[NewPipe](https://github.com/TeamNewPipe/NewPipe)** project (TeamNewPipe),
-licensed under GPL-3.0 — the same license as Kazo. Thank you, NewPipe team! ❤
-
-Other libraries: Kotlin, Jetpack Compose + Material 3, Media3 ExoPlayer,
-Room, DataStore, Coil, OkHttp, Coroutines (Apache-2.0). Lyrics from
-[LRCLIB](https://lrclib.net) (free API).
-
-Kazo is a personal, non-commercial learning project. It is not affiliated
-with YouTube, Google, Spotify, or SoundCloud.
+Developed by **Kailash Khatiwada**.
 
 ## Features
 
-See [FEATURES.md](FEATURES.md) for the honest implemented / partial / planned
-status of every feature.
-
-Highlights: search (songs/artists/albums/playlists, live suggestions, voice
-search), streaming + background playback with notification/lock-screen/
-Bluetooth controls, queue, playlists, liked songs, history, downloads with
-offline library, local files, synced lyrics with romanization/translation,
-5-band equalizer + bass boost, themes (dark / AMOLED / Material You), sleep
-timer, crossfade, audio quality choice, home-screen widget, Android Auto
-browsing, on-device listening stats, smart shuffle, duplicate finder,
-optional Google sign-in, AI song finder with your own Gemini key, playlist
-import (YouTube Music / SoundCloud / Spotify), Last.fm scrobbling with your
-own keys, cloud backup/restore of your library via the system file picker
-(Google Drive or any cloud app), biometric lock, and a floating mini-player.
+- Ad-free background playback with notification, lock-screen and Bluetooth controls
+- Home feed with Quick Picks, mood picker, trending and personalised rails
+- Search songs, artists, albums and playlists, with voice search
+- Synchronised lyrics with karaoke word glow, romanization and translation
+- AI song finder (your own Gemini API key): describe it, photograph it, or hum it
+- Offline downloads, local music library, playlist maker wizard, Spotify import
+- Cloud storage: copy downloads to a Google Drive folder you choose, plus
+  Google Drive backup/sync of your library
+- Last.fm scrobbling, 5-band equalizer with bass boost, sleep timer, crossfade
+- Material You dynamic colours, accent colours and AMOLED pure-black theme
+- Floating mini-player, biometric app lock, home-screen widget, ringtone trimmer
+- Optional YouTube/Google sign-in for your own library and subscriptions
 
 ## Building
 
-You don't need Android Studio. Every push to `main` builds a debug APK in
-GitHub Actions (`.github/workflows/build.yml`):
-
-1. Open the repo's **Actions** tab.
-2. Open the latest **Build Kazo APK** run.
-3. Download the **kazo-debug-apk** artifact, unzip it, and install
-   `app-debug.apk` on your phone.
-
-Local build (if you have the Android SDK + JDK 17):
+Requires JDK 17 and Gradle 9.1 (see `gradle/wrapper/gradle-wrapper.properties`).
+The GitHub Actions workflow in `.github/workflows/build.yml` builds a debug APK
+on every push to `main` and uploads it as the `kazo-debug-apk` artifact.
 
 ```bash
-gradle assembleDebug
+gradle :app:assembleDebug
+# APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Tech: Kotlin, Jetpack Compose + Material 3, Media3 ExoPlayer + MediaSession,
-NewPipe Extractor (JitPack), OkHttp, Coil, Coroutines, Room, DataStore,
-core library desugaring (`desugar_jdk_libs_nio`, required for Android 10 and
-NewPipe Extractor), minSdk 24, targetSdk 35. No RxJava.
+Minimum Android version: 7.0 (API 24).
 
-## Release signing (optional)
+## Privacy
 
-Never commit a keystore or passwords. To build a signed release in CI:
+No ads, no analytics, no telemetry. Keys, cookies and your library stay on your
+device unless you explicitly enable cloud backup.
 
-1. Create a keystore on your own computer and base64-encode it.
-2. Add GitHub Secrets: `KAZO_KEYSTORE_BASE64`, `KAZO_KEYSTORE_PASSWORD`,
-   `KAZO_KEY_ALIAS`, `KAZO_KEY_PASSWORD`.
-3. Add a repository variable `KAZO_RELEASE_ENABLED=true`.
+## Credits
 
-The `build-release` job then produces a signed `kazo-release-apk` artifact.
+Kazo is built on open-source libraries, including
+[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0),
+AndroidX Media3, Jetpack Compose, Room, Coil, OkHttp, Ktor and Retrofit.
+See `NOTICE.md` for upstream copyright notices.
 
-## Privacy principles
+## License
 
-- No ads, tracking, or analytics — ever.
-- API keys (Gemini, Last.fm) and the Google sign-in cookie are stored only
-  on the phone, in a private file excluded from backups, and are only sent
-  to the service they belong to.
-- Backups you export contain playlists/liked/downloads list only — no
-  secrets.
+GNU General Public License v3.0 — see [LICENSE](LICENSE).
