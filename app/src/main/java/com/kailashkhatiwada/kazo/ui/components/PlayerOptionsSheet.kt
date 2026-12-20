@@ -54,7 +54,8 @@ fun PlayerOptionsSheet(
     onSetRingtone: () -> Unit = {},
     onShowSleepTimer: () -> Unit = {},
     currentVideoQuality: PlaybackVideoQuality = PlaybackVideoQuality.AUTO,
-    onSelectVideoQuality: (PlaybackVideoQuality) -> Unit = {}
+    onSelectVideoQuality: (PlaybackVideoQuality) -> Unit = {},
+    onOpenEqualizer: () -> Unit = {}
 ) {
     val context = LocalContext.current
     if (track == null) {
@@ -230,6 +231,27 @@ fun PlayerOptionsSheet(
             onClick = {
                 onSetRingtone()
                 onDismiss()
+            }
+        )
+        val playbackState by viewModel.playbackState.collectAsStateWithLifecycle()
+        val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+        SheetOption(
+            icon = Icons.Default.Speed,
+            title = "Playback speed",
+            subtitle = "Current: ${playbackState.playbackSpeed}x · tap to change",
+            onClick = {
+                val next = speedOptions.firstOrNull { it > playbackState.playbackSpeed }
+                    ?: speedOptions.first()
+                viewModel.setPlaybackSpeed(next)
+            }
+        )
+        SheetOption(
+            icon = Icons.Default.GraphicEq,
+            title = "Equalizer",
+            subtitle = "Bass, treble and genre presets",
+            onClick = {
+                onDismiss()
+                onOpenEqualizer()
             }
         )
         SheetOption(
