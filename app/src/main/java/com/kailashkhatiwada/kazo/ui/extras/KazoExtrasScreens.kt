@@ -247,7 +247,7 @@ fun ListeningStatsScreen(
                 }
             }
             item { KazoSectionTitle(title = "Top songs", subtitle = "Tap to play") }
-            items(topSongs, key = { it.id }) { row ->
+            items(topSongs.distinctBy { it.id }, key = { it.id }) { row ->
                 val item = MusicItem(
                     id = row.id,
                     title = row.title,
@@ -470,7 +470,7 @@ fun DiscoverScreen(
                     subtitle = becauseLabel
                 )
             }
-            items(becauseTracks, key = { it.id }) { item ->
+            items(becauseTracks.distinctBy { it.id }, key = { it.id }) { item ->
                 ExtrasSongRow(
                     item = item,
                     onClick = {
@@ -497,7 +497,7 @@ fun DiscoverScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(newReleases, key = { it.id }) { playlist ->
+                    items(newReleases.distinctBy { it.id }, key = { it.id }) { playlist ->
                         Column(
                             modifier = Modifier
                                 .width(132.dp)
@@ -707,7 +707,7 @@ fun SmartDownloadsScreen(
                 )
             }
         } else {
-            items(candidates.take(20), key = { it.id }) { item ->
+            items(candidates.distinctBy { it.id }.take(20), key = { it.id }) { item ->
                 ExtrasSongRow(item = item, onClick = {})
             }
         }
@@ -820,7 +820,7 @@ fun DuplicateCleanerScreen(
                 )
             }
         } else {
-            items(groups, key = { it.first().trackId }) { group ->
+            items(groups.filter { it.isNotEmpty() }, key = { it.first().trackId }) { group ->
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     Text(
                         group.first().title,
