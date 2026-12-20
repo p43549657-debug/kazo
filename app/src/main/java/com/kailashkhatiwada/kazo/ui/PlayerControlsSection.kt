@@ -49,8 +49,6 @@ import com.kailashkhatiwada.kazo.model.PlaybackState
 import com.kailashkhatiwada.kazo.model.RepeatMode
 import com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient
 import com.kailashkhatiwada.kazo.ui.extras.KazoWave
-import com.kailashkhatiwada.kazo.ui.player.KazoPlayingWaves
-import com.kailashkhatiwada.kazo.ui.player.KazoWaveformSeekBar
 import com.kailashkhatiwada.kazo.ui.player.PlayerTransition
 import com.kailashkhatiwada.kazo.ui.player.easeOutCubic
 import com.kailashkhatiwada.kazo.ui.player.flyTitle
@@ -61,8 +59,8 @@ import com.kailashkhatiwada.kazo.utils.ThumbnailUtils
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
 
 /**
- * Kazo disc-player controls (v2.3.2, clean): centred title/artist, subtle
- * playing waves, waveform seek, shuffle/prev/play/next/repeat, and one
+ * Kazo player controls (v2.3.3, clean default): centred title/artist,
+ * default timeline slider, shuffle/prev/play/next/repeat, download, and one
  * quiet action row (Like / Lyrics / Queue / More). Everything else lives
  * in the More sheet so the playing screen breathes.
  */
@@ -92,6 +90,10 @@ internal fun PlayerControlsAndActionsSection(
     )
     val isPlaying = playbackState.isPlaying
     val isLiked = currentTrack?.let { t -> favoriteTracks.any { it.id == t.id } } == true
+    val allDownloads by viewModel.dbAllDownloads.collectAsStateWithLifecycle()
+    val isDownloaded = currentTrack?.let { t ->
+        allDownloads.any { it.trackId == t.id && it.status == DownloadEntity.STATUS_COMPLETED }
+    } == true
 
     val titleRest = remember { floatArrayOf(Float.NaN, Float.NaN) }
     fun updateTitleRest(coords: LayoutCoordinates) {
@@ -165,32 +167,24 @@ internal fun PlayerControlsAndActionsSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        // --- Animated sound waves while playing ---
-        KazoPlayingWaves(
-            isPlaying = isPlaying,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(26.dp)
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // --- Waveform seek bar ---
+        // --- Default timeline slider ---
         val sliderFraction = when {
             isDraggingSlider -> dragFraction
             duration > 0L -> (progress.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
             else -> 0f
         }
-        KazoWaveformSeekBar(
-            fraction = sliderFraction,
-            isPlaying = isPlaying,
-            onSeekChange = onSliderChange,
-            onSeekFinished = onSliderFinished,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp)
+        Slider(
+            value = sliderFraction,
+            onValueChange = onSliderChange,
+            onValueChangeFinished = onSliderFinished,
+            modifier = Modifier.fillMaxWidth(),
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = Color.White,
+                inactiveTrackColor = Color.White.copy(alpha = 0.30f)
+            )
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -291,6 +285,17 @@ internal fun PlayerControlsAndActionsSection(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            PlayerActionChip(
+                icon = if (isDownloaded) Icons.Default.CheckCircle else Icons.Default.Download,
+                label = if (isDownloaded) "Saved" else "Download",
+                active = isDownloaded,
+                onClick = {
+                    currentTrack?.let {
+                        viewModel.downloadTrack(it)
+                        Toast.makeText(context, "Downloading…", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
             PlayerActionChip(
                 icon = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                 label = if (isLiked) "Liked" else "Like",
