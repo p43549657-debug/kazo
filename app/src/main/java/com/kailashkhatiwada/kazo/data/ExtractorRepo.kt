@@ -241,10 +241,10 @@ object ExtractorRepo {
                 }
             }
         }
-        val candidates = withTimeoutOrNull(40_000) {
+        val candidates = withTimeoutOrNull(35_000) {
             withContext(Dispatchers.IO) { resolveCandidatesBlocking(song, quality) }
         } ?: throw IOException(
-            "Finding the audio stream took too long (40s). " +
+            "Finding the audio stream took too long (35s). " +
                 "Your network or YouTube may be slow/blocking. Tap Retry, " +
                 "try SoundCloud, or sign in from Settings.",
         )
@@ -259,65 +259,38 @@ object ExtractorRepo {
         quality: AudioQuality,
     ): List<StreamCandidate> {
         val diagnostics = mutableListOf<String>()
-        var unverified: List<StreamCandidate> = emptyList()
-
         if (song.source == Song.SOURCE_YOUTUBE) {
-            val videoId = InnerTubeResolver.extractVideoId(song.id)
-            if (videoId != null) {
-                val fromInnerTube = InnerTubeResolver.resolve(
-                    videoId = videoId,
-                    quality = quality,
-                    cookie = Secrets.get(appContext, Secrets.YOUTUBE_COOKIE),
-                    visitorData = Secrets.get(appContext, Secrets.VISITOR_DATA),
-                    poToken = Secrets.get(appContext, Secrets.PO_TOKEN),
-                    diagnostics = diagnostics,
-                    onVisitorData = { Secrets.put(appContext, Secrets.VISITOR_DATA, it) },
-                )
-                if (fromInnerTube.any { it.verified }) return fromInnerTube
-                unverified = fromInnerTube
+            // v1.3.0: Raazi-style layered resolver (NewPipe first raced
+            // with InnerTube VR/IOS, deciphered WEB_REMIX, Piped,
+            // JioSaavn). See PlaybackResolver.kt.
+            return PlaybackResolver.resolveYouTube(song, quality, diagnostics)
+        }
+        // SoundCloud (and other extractor services) path.
+        val streams = extractorStreamsBlocking(song)
+        val ordered = orderStreams(streams, quality)
+        val candidates = ordered.map { s ->
+            StreamCandidate(
+                url = s.content,
+                userAgent = InnerTubeResolver.userAgentForStreamUrl(s.content),
+                label = "NewPipe ${s.format?.suffix ?: "audio"} " +
+                    "${(s.averageBitrate.takeIf { it > 0 } ?: 0) / 1000}kbps",
+            )
+        }
+        val verified = mutableListOf<StreamCandidate>()
+        for (cand in candidates.take(3)) {
+            val code = InnerTubeResolver.probeStatus(cand.url, cand.userAgent)
+            if (code == 200 || code == 206) {
+                verified += cand.copy(verified = true)
+                break
             } else {
-                diagnostics += "InnerTube: no video id in ${song.id.take(60)}"
+                diagnostics += "probe HTTP $code (${cand.label})"
             }
         }
-
-        // NewPipe Extractor path (also the SoundCloud path).
-        try {
-            val streams = extractorStreamsBlocking(song)
-            val ordered = orderStreams(streams, quality)
-            val candidates = ordered.map { s ->
-                StreamCandidate(
-                    url = s.content,
-                    userAgent = InnerTubeResolver.userAgentForStreamUrl(s.content),
-                    label = "NewPipe ${s.format?.suffix ?: "audio"} " +
-                        "${(s.averageBitrate.takeIf { it > 0 } ?: 0) / 1000}kbps",
-                )
-            }
-            val verified = mutableListOf<StreamCandidate>()
-            for (cand in candidates.take(4)) {
-                val code = InnerTubeResolver.probeStatus(cand.url, cand.userAgent)
-                if (code == 200 || code == 206) {
-                    verified += cand.copy(verified = true)
-                    if (verified.size >= 2) break
-                } else {
-                    diagnostics += "NewPipe probe HTTP $code (${cand.label})"
-                }
-            }
-            if (verified.isNotEmpty()) {
-                return verified + candidates.filter { c ->
-                    verified.none { it.url == c.url }
-                } + unverified
-            }
-            if (unverified.isEmpty()) unverified = candidates
-        } catch (e: Exception) {
-            diagnostics += "NewPipe: ${e.message?.take(140) ?: e.toString()}"
+        return if (verified.isNotEmpty()) {
+            verified + candidates.filter { it.url != verified[0].url }
+        } else {
+            candidates
         }
-
-        if (unverified.isNotEmpty()) return unverified
-        throw IOException(
-            "No playable stream found. Tried: " +
-                diagnostics.distinct().joinToString(" | ").ifBlank { "unknown error" } +
-                ". Tap Retry, try SoundCloud, or sign in from Settings.",
-        )
     }
 
     private fun extractorStreamsBlocking(song: Song): List<AudioStream> {
