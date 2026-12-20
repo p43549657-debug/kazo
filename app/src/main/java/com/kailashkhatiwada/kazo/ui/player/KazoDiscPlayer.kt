@@ -333,3 +333,49 @@ internal fun KazoMiniDisc(
         showTonearm = false
     )
 }
+
+/**
+ * Animated sound waves while playing: three layered sine strokes in the
+ * Kazo gradient. One Animatable, three paths per frame — cheap on budget
+ * phones. Freezes (flat, dim) when paused.
+ */
+@Composable
+internal fun KazoPlayingWaves(
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier
+) {
+    var phase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(isPlaying) {
+        if (isPlaying) {
+            val anim = Animatable(0f)
+            while (true) {
+                anim.snapTo(0f)
+                anim.animateTo(6.283f, tween(1600, easing = LinearEasing)) { phase = value }
+            }
+        }
+    }
+    Canvas(modifier = modifier) {
+        if (size.width <= 0f || size.height <= 0f) return@Canvas
+        val layers = listOf(
+            Triple(KazoViolet, 1.0f, 0.85f),
+            Triple(KazoMagenta, 0.72f, 0.60f),
+            Triple(KazoCyan, 0.48f, 0.45f)
+        )
+        val steps = 64
+        layers.forEachIndexed { layer, (color, ampScale, alpha) ->
+            val path = androidx.compose.ui.graphics.Path()
+            for (i in 0..steps) {
+                val x = size.width * i / steps
+                val envelope = sin(3.14159f * i / steps)
+                val amp = if (isPlaying) size.height * 0.42f * ampScale * envelope else size.height * 0.04f
+                val y = size.height / 2f + amp * sin(phase * (1f + layer * 0.35f) + i * 0.42f + layer * 1.7f)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(
+                path = path,
+                color = color.copy(alpha = if (isPlaying) alpha else alpha * 0.4f),
+                style = Stroke(width = size.height * 0.07f, cap = StrokeCap.Round)
+            )
+        }
+    }
+}
