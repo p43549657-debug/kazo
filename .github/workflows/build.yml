@@ -20,6 +20,7 @@ jobs:
           if [ -f kazo-v2.zip ]; then
             unzip -o kazo-v2.zip
             rm kazo-v2.zip
+            rm -rf .github
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add -A
