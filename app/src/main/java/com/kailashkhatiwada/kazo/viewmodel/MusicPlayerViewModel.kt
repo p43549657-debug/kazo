@@ -464,6 +464,8 @@ class MusicPlayerViewModel(
     fun getDownloadStorageUsed(): Long = advancedDownloadManager.getDownloadStorageUsed()
     fun getAvailableStorage(): Long = advancedDownloadManager.getAvailableStorage()
     fun deleteAllDownloads() = advancedDownloadManager.deleteAllDownloads()
+    suspend fun freePhoneSpace(trackId: String): Boolean = advancedDownloadManager.freePhoneSpace(trackId)
+    suspend fun freeAllPhoneSpace(): Int = advancedDownloadManager.freeAllPhoneSpace()
     val isSelectionModeActive = MutableStateFlow(false)
     fun setSelectionModeActive(active: Boolean) { isSelectionModeActive.value = active }
     fun getPlayer(): ExoPlayer? = playbackService?.getPlayer()
