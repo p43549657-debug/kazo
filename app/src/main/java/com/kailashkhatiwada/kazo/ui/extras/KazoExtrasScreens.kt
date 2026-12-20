@@ -209,7 +209,7 @@ fun ListeningStatsScreen(
                 }
             }
             item { KazoSectionTitle(title = "Top artists") }
-            items(topArtists, key = { it.key }) { (artist, plays) ->
+            items(topArtists, key = { "artist_${it.key}" }) { (artist, plays) ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -247,7 +247,7 @@ fun ListeningStatsScreen(
                 }
             }
             item { KazoSectionTitle(title = "Top songs", subtitle = "Tap to play") }
-            items(topSongs.distinctBy { it.id }, key = { it.id }) { row ->
+            items(topSongs.distinctBy { it.id }, key = { "song_${it.id}" }) { row ->
                 val item = MusicItem(
                     id = row.id,
                     title = row.title,
@@ -382,7 +382,7 @@ fun DiscoverScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(moods, key = { it.first }) { (mood, color) ->
+                items(moods.distinctBy { it.first }, key = { "mood_${it.first}" }) { (mood, color) ->
                     Box(
                         modifier = Modifier
                             .size(width = 118.dp, height = 92.dp)
@@ -470,7 +470,7 @@ fun DiscoverScreen(
                     subtitle = becauseLabel
                 )
             }
-            items(becauseTracks.distinctBy { it.id }, key = { it.id }) { item ->
+            items(becauseTracks.distinctBy { it.id }, key = { "because_${it.id}" }) { item ->
                 ExtrasSongRow(
                     item = item,
                     onClick = {
@@ -497,7 +497,7 @@ fun DiscoverScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(newReleases.distinctBy { it.id }, key = { it.id }) { playlist ->
+                    items(newReleases.distinctBy { it.id }, key = { "release_${it.id}" }) { playlist ->
                         Column(
                             modifier = Modifier
                                 .width(132.dp)
@@ -707,7 +707,7 @@ fun SmartDownloadsScreen(
                 )
             }
         } else {
-            items(candidates.distinctBy { it.id }.take(20), key = { it.id }) { item ->
+            items(candidates.distinctBy { it.id }.take(20), key = { "candidate_${it.id}" }) { item ->
                 ExtrasSongRow(item = item, onClick = {})
             }
         }
@@ -820,7 +820,7 @@ fun DuplicateCleanerScreen(
                 )
             }
         } else {
-            items(groups.filter { it.isNotEmpty() }, key = { it.first().trackId }) { group ->
+            items(groups.filter { it.isNotEmpty() }.distinctBy { it.first().trackId }, key = { "dup_${it.first().trackId}" }) { group ->
                 Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                     Text(
                         group.first().title,
