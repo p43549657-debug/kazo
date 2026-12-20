@@ -73,6 +73,7 @@ fun HomeStatusHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Column {
             Text(
                 text = "Kazo",
                 style = MaterialTheme.typography.headlineSmall,
@@ -88,6 +89,11 @@ fun HomeStatusHeader(
                     } catch (_: Exception) {}
                 }
             )
+            com.kailashkhatiwada.kazo.ui.extras.KazoWave(
+                modifier = Modifier.width(58.dp).height(11.dp),
+                barCount = 15
+            )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Notifications,
