@@ -18,8 +18,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
@@ -61,6 +60,7 @@ fun LibraryTabScreen(
 ) {
     val liked by viewModel.favoriteTracks.collectAsStateWithLifecycle()
     val downloads by viewModel.dbCompletedDownloads.collectAsStateWithLifecycle()
+    val recentlyPlayed by viewModel.keepListening.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -77,7 +77,7 @@ fun LibraryTabScreen(
         ) {
             PinnedShortcut(
                 icon = Icons.Default.Favorite,
-                title = "Liked",
+                title = "Liked Songs",
                 subtitle = if (liked.isEmpty()) "Tap to find songs" else "${liked.size} songs · play",
                 colors = KazoPalette.Rose,
                 onClick = {
@@ -99,19 +99,16 @@ fun LibraryTabScreen(
                 modifier = Modifier.weight(1f)
             )
             PinnedShortcut(
-                icon = Icons.Default.BarChart,
-                title = "Top Played",
-                subtitle = "Your stats",
+                icon = Icons.Default.History,
+                title = "Recently Played",
+                subtitle = if (recentlyPlayed.isEmpty()) "Nothing yet" else "${recentlyPlayed.size} songs · play",
                 colors = KazoPalette.Teal,
-                onClick = { onOpenRoute(KazoRoutes.STATS) },
-                modifier = Modifier.weight(1f)
-            )
-            PinnedShortcut(
-                icon = Icons.Default.AutoAwesome,
-                title = "Artist Mix",
-                subtitle = "Make a mix",
-                colors = KazoPalette.VioletMagenta,
-                onClick = { onOpenRoute(KazoRoutes.ARTIST_MIX) },
+                onClick = {
+                    if (recentlyPlayed.isNotEmpty()) {
+                        viewModel.playPlaylist(recentlyPlayed, 0)
+                        onNavigateToPlayer()
+                    }
+                },
                 modifier = Modifier.weight(1f)
             )
         }
