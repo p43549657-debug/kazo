@@ -40,6 +40,7 @@ class KazoApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        CrashCatcher.install(this)
         instance = this
         database = try {
             Room.databaseBuilder(
