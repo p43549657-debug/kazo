@@ -102,3 +102,12 @@ internal val AUDIO_IDENTIFY_PROMPT = """
     - detected_text should contain lyrics only when they are audible.
     - Keep alternatives to at most 3 likely matches.
 """.trimIndent()
+
+const val SONG_LIST_PROMPT = """
+You are reading a screenshot or photo that contains a list of songs.
+Extract EVERY song visible, in exact top-to-bottom order as shown.
+Return ONLY one line per song in this format: Title - Artist
+Include the artist only if it is visible in the image; otherwise return just the title.
+Ignore all app UI text, buttons, menus, numbers, durations, view counts, and anything that is not a song.
+Do not add numbering, explanations, or extra text. If there are no songs, return nothing.
+"""
