@@ -51,10 +51,10 @@ internal fun SpotifyLyricsPreviewCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onExpandLyrics() },
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF141417)
+            containerColor = Color.White.copy(alpha = 0.07f)
         )
     ) {
         Column(
@@ -72,10 +72,14 @@ internal fun SpotifyLyricsPreviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    com.kailashkhatiwada.kazo.ui.extras.KazoWave(
+                        modifier = Modifier.width(30.dp).height(12.dp),
+                        barCount = 9
+                    )
                     Text(
                         text = "Lyrics",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
                         color = Color.White
                     )
                     if (lines.isNotEmpty()) {
@@ -101,8 +105,8 @@ internal fun SpotifyLyricsPreviewCard(
                 ) {
                     Surface(
                         onClick = onSearchLyrics,
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.White.copy(alpha = 0.07f)
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.08f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -126,8 +130,8 @@ internal fun SpotifyLyricsPreviewCard(
 
                     Surface(
                         onClick = onExpandLyrics,
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.White.copy(alpha = 0.11f)
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.14f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -210,8 +214,8 @@ internal fun SpotifyLyricsPreviewCard(
                                             fontSize = 20.sp,
                                             lineHeight = 26.sp
                                         ),
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color(0xFFF0ABFC),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.clickable { onSeekToLine(activeLine.timestamp) }
