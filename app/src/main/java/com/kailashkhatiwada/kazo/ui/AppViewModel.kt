@@ -244,6 +244,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** App link: kazo://search?q=... */
+    fun searchFromLink(query: String) {
+        goTab(Screen.Search)
+        runSearch(query)
+    }
+
+    /** App link: kazo://song?url=... or a YouTube link. */
+    fun playFromLink(url: String) {
+        val song = Song(
+            id = url,
+            title = "Shared song",
+            artist = "",
+            source = if (url.contains("soundcloud.com")) {
+                Song.SOURCE_SOUNDCLOUD
+            } else {
+                Song.SOURCE_YOUTUBE
+            },
+        )
+        PlayerController.playSong(song)
+        navigate(Screen.NowPlaying)
+    }
+
     // ---- Collection (artist/album/playlist) detail ----
     private val _collectionTracks = MutableStateFlow<List<Song>>(emptyList())
     val collectionTracks: StateFlow<List<Song>> = _collectionTracks
@@ -385,6 +407,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Retry the current song from scratch (fresh stream resolve). */
     fun retryPlayback() {
         val song = PlayerController.state.value.currentSong ?: return
+        ExtractorRepo.clearCandidateCache(song.id)
         com.kailashkhatiwada.kazo.player.PlayerService.clearError()
         PlayerController.playSong(song)
     }
@@ -394,12 +417,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val song = PlayerController.state.value.currentSong ?: return
         viewModelScope.launch {
             showMessage("Searching SoundCloud for \"${song.title}\"…")
-            val fallback = ExtractorRepo.soundCloudFallback(song)
-            if (fallback == null) {
-                showMessage("No SoundCloud version found for this song")
+            val quality = settings.value.quality
+            val found = ExtractorRepo.soundCloudFallback(song, quality)
+            if (found == null) {
+                showMessage("No playable SoundCloud version found for this song")
             } else {
                 com.kailashkhatiwada.kazo.player.PlayerService.clearError()
-                PlayerController.playSong(fallback)
+                PlayerController.playSong(found.first)
                 showMessage("Playing from SoundCloud")
             }
         }
@@ -517,6 +541,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 _aiState.value = "AI finder failed: ${e.message}"
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    /** AI finder from a photo (album art / poster / setlist). */
+    fun aiFindImage(bytes: ByteArray, mimeType: String) {
+        viewModelScope.launch {
+            _busy.value = true
+            _aiState.value = "Asking Gemini about your photo…"
+            _aiResults.value = emptyList()
+            try {
+                val suggestions = Integrations.geminiIdentifyImage(context, bytes, mimeType)
+                _aiState.value = "Gemini suggested ${suggestions.size} songs. Finding them…"
+                val songs = mutableListOf<Song>()
+                for (line in suggestions) {
+                    runCatching {
+                        ExtractorRepo.search(line, SearchKind.SONGS, Song.SOURCE_YOUTUBE)
+                            .songs.firstOrNull()
+                    }.getOrNull()?.let { songs += it }
+                }
+                _aiResults.value = songs
+                _aiState.value = if (songs.isEmpty()) {
+                    "No playable matches found from that photo."
+                } else {
+                    "Found ${songs.size} songs for you ✨"
+                }
+            } catch (e: Exception) {
+                _aiState.value = "AI photo finder failed: ${e.message}"
             } finally {
                 _busy.value = false
             }
