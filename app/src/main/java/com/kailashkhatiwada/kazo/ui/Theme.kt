@@ -13,9 +13,9 @@ import com.kailashkhatiwada.kazo.data.AccentColor
 import com.kailashkhatiwada.kazo.data.ThemeMode
 
 private val KazoDark = darkColorScheme(
-    primary = Color(0xFFB79CFF),
+    primary = Color(0xFF10B981),
     onPrimary = Color(0xFF2A1650),
-    secondary = Color(0xFF7DD3FC),
+    secondary = Color(0xFF34D399),
     background = Color(0xFF0B0B10),
     onBackground = Color(0xFFF2F2F8),
     surface = Color(0xFF14141D),
@@ -34,7 +34,7 @@ private val KazoAmoled = KazoDark.copy(
 @Composable
 fun KazoTheme(
     themeMode: ThemeMode,
-    accent: AccentColor = AccentColor.VIOLET,
+    accent: AccentColor = AccentColor.EMERALD,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
