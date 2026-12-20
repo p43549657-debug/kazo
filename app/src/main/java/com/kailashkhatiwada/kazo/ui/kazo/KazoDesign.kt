@@ -69,6 +69,7 @@ object KazoRoutes {
     const val EQUALIZER = "equalizer"
     const val KAZO_LAB = "kazo_lab"
     const val ARTIST_MIX = "artist_mix"
+    const val SCREENSHOT_DOWNLOADS = "screenshot_downloads"
     const val STATS = "listening_stats"
     const val DISCOVER_FEED = "discover"
     const val SMART_DOWNLOADS = "smart_downloads"
