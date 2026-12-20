@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,7 +19,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.kailashkhatiwada.kazo.ui.downloads.DownloadsScreen
 import com.kailashkhatiwada.kazo.ui.home.HomeScreen
-import com.kailashkhatiwada.kazo.ui.library.LibraryScreen
+import com.kailashkhatiwada.kazo.ui.kazo.CreateTabScreen
+import com.kailashkhatiwada.kazo.ui.kazo.DiscoverTabScreen
+import com.kailashkhatiwada.kazo.ui.kazo.KazoRoutes
+import com.kailashkhatiwada.kazo.ui.kazo.LibraryTabScreen
+import com.kailashkhatiwada.kazo.ui.kazo.ProfileTabScreen
 import com.kailashkhatiwada.kazo.ui.ringtone.RingtoneTrimmerScreen
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
 
@@ -33,6 +36,17 @@ internal fun MainNavHost(
     modifier: Modifier = Modifier
 ) {
     val homeLazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    // Shared navigation helpers for the v2.3 tab surfaces: tab routes switch
+    // tabs, every other route is pushed on top of the current tab.
+    val openRoute: (String) -> Unit = { route ->
+        if (topLevelDestinations.any { it.route == route }) {
+            navController.navigateToTab(route)
+        } else {
+            navController.navigate(route) { launchSingleTop = true }
+        }
+    }
+    val openSearch: (String?) -> Unit = { query -> navController.navigateToSearch(query) }
 
     NavHost(
         navController = navController,
@@ -91,16 +105,32 @@ internal fun MainNavHost(
                 onNavigateToArtist = { artistId, artistName ->
                     navController.navigate("artist/$artistId?name=${Uri.encode(artistName)}")
                 },
-                onNavigateToSearch = {
-                    navController.navigate("search") {
-                        popUpTo(navController.graph.findStartDestination().id)
-                        launchSingleTop = true
-                    }
-                },
+                onNavigateToSearch = { openSearch(null) },
                 onOpenArtistMix = { navController.navigate("artist_mix") },
                 onOpenKazoLab = { navController.navigate("kazo_lab") },
+                onOpenRoute = openRoute,
+                onSearch = openSearch,
                 contentBottomPadding = contentBottomPadding,
                 lazyListState = homeLazyListState
+            )
+        }
+        composable(KazoRoutes.DISCOVER_TAB) {
+            DiscoverTabScreen(
+                viewModel = viewModel,
+                onSearch = openSearch,
+                onOpenRoute = openRoute
+            )
+        }
+        composable(KazoRoutes.CREATE) {
+            CreateTabScreen(
+                onSearch = openSearch,
+                onOpenRoute = openRoute
+            )
+        }
+        composable(KazoRoutes.PROFILE) {
+            ProfileTabScreen(
+                viewModel = viewModel,
+                onOpenRoute = openRoute
             )
         }
         composable(
@@ -132,7 +162,7 @@ internal fun MainNavHost(
             )
         }
         composable("library") {
-            LibraryScreen(
+            LibraryTabScreen(
                 viewModel = viewModel,
                 onNavigateToPlayer = openPlayerSheet,
                 onNavigateToPlaylist = { id ->
@@ -141,15 +171,12 @@ internal fun MainNavHost(
                 onNavigateToArtist = { artistId, artistName ->
                     navController.navigate("artist/$artistId?name=${Uri.encode(artistName)}")
                 },
-                onNavigateToSettings = {
-                    navController.navigate("settings") {
-                        popUpTo(navController.graph.findStartDestination().id)
-                        launchSingleTop = true
-                    }
-                },
+                onNavigateToSettings = { openRoute(KazoRoutes.SETTINGS) },
                 onNavigateToSpotifyImport = { navController.navigate("spotify_import") },
                 onNavigateToYouTubeLogin = { navController.navigate("youtube_login") },
-                onNavigateToPlaylistMaker = { navController.navigate("playlist_maker") }
+                onNavigateToPlaylistMaker = { navController.navigate("playlist_maker") },
+                onOpenRoute = openRoute,
+                onSearch = openSearch
             )
         }
         composable(
