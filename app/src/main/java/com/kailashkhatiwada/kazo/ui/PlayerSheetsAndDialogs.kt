@@ -61,7 +61,8 @@ internal fun PlayerSheetsAndDialogsHost(
     onSaveToPlaylistFromOptions: () -> Unit,
     onViewCreditsFromOptions: () -> Unit,
     showCreditsSheet: Boolean,
-    onDismissCreditsSheet: () -> Unit
+    onDismissCreditsSheet: () -> Unit,
+    onOpenEqualizer: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -104,7 +105,7 @@ internal fun PlayerSheetsAndDialogsHost(
                         Text("No playlists yet", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                     } else {
                         LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
-                            items(items = userPlaylists) { playlist: PlaylistEntity ->
+                            items(items = userPlaylists.distinctBy { it.id }, key = { it.id }) { playlist: PlaylistEntity ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -224,7 +225,8 @@ internal fun PlayerSheetsAndDialogsHost(
                 onSetRingtone = { currentTrack?.let { track -> viewModel.downloadForRingtone(track) } },
                 onShowSleepTimer = onShowSleepTimer,
                 currentVideoQuality = videoQuality,
-                onSelectVideoQuality = { viewModel.setPlaybackVideoQuality(it) }
+                onSelectVideoQuality = { viewModel.setPlaybackVideoQuality(it) },
+                onOpenEqualizer = onOpenEqualizer
             )
         }
     }
