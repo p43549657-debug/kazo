@@ -389,7 +389,7 @@ fun SettingsScreen(vm: AppViewModel) {
         SettingsRow(
             icon = { Icon(Icons.Filled.Info, null) },
             title = "Credits & licenses",
-            subtitle = "NewPipe, NewPipe Extractor and more",
+            subtitle = "NewPipe Extractor and more",
         ) { vm.navigate(Screen.Credits) }
         Text(
             "Kazo 1.1.0 • Developed by Kailash Khatiwada • Free & open source (GPL-3.0)",
@@ -641,6 +641,22 @@ fun AiFinderScreen(vm: AppViewModel) {
                 .padding(16.dp),
             minLines = 2,
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val photoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+        ) { uri ->
+            if (uri != null) {
+                val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                val bytes = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }.getOrNull()
+                if (bytes != null && bytes.size < 8 * 1024 * 1024) {
+                    vm.aiFindImage(bytes, mime)
+                } else {
+                    vm.showMessage("Could not read that photo (or it is too large)")
+                }
+            }
+        }
         Row(modifier = Modifier.padding(horizontal = 16.dp)) {
             Button(
                 onClick = { vm.aiFind(prompt) },
@@ -649,6 +665,13 @@ fun AiFinderScreen(vm: AppViewModel) {
                 Icon(Icons.Filled.Favorite, null)
                 Spacer(Modifier.width(6.dp))
                 Text(if (busy) "Finding…" else "Find songs")
+            }
+            Spacer(Modifier.width(10.dp))
+            OutlinedButton(
+                onClick = { photoLauncher.launch("image/*") },
+                enabled = !busy,
+            ) {
+                Text("📷 From photo")
             }
         }
         if (state != null) {
