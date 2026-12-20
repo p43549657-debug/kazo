@@ -51,11 +51,9 @@ import com.kailashkhatiwada.kazo.viewmodel.HomeSectionType
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
 
 /**
- * Home tab (v2.3): magazine-style surface. The header (greeting, search
- * bar, hero carousel, feature grid, listening flame, mood orbs) always
- * renders — even while the feed loads or fails — so Kazo's extras are
- * visible immediately. The existing feed sections (quick picks, keep
- * listening, rails) render below with their data wiring unchanged.
+ * Home tab (v2.3.2): clean and song-first. The header is just greeting,
+ * search and a small mood row; Create/Lab features live in their own
+ * tabs. Feed sections render below with data wiring unchanged.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,8 +77,6 @@ fun HomeScreen(
     val kazoName by viewModel.settingsDataStore.kazoUserName
         .collectAsStateWithLifecycle(initialValue = null)
     val youTubeName by viewModel.youTubeAccountName.collectAsStateWithLifecycle()
-    val playCounts by viewModel.trackPlayCounts.collectAsStateWithLifecycle()
-    val history by viewModel.playbackHistory.collectAsStateWithLifecycle(initialValue = emptyList())
     val effectiveBottomPadding = remember(contentBottomPadding) {
         if (contentBottomPadding > 0.dp) contentBottomPadding + 16.dp else 110.dp
     }
@@ -156,14 +152,12 @@ fun HomeScreen(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = effectiveBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(30.dp)
             ) {
                 item(key = "magazine_header") {
                     HomeMagazineHeader(
                         userName = kazoName?.takeIf { it.isNotBlank() }
                             ?: youTubeName?.takeIf { it.isNotBlank() },
-                        totalPlays = playCounts.values.sum(),
-                        historyCount = history.size,
                         isRefreshing = homeFeedState.isRefreshing || homeFeedState.isLoading,
                         onRefresh = { viewModel.refreshHomeSection("home_status") },
                         onShuffle = {
@@ -173,7 +167,6 @@ fun HomeScreen(
                         },
                         onOpenProfile = { onOpenRoute(KazoRoutes.PROFILE) },
                         onSearch = { onSearch(null) },
-                        onOpenRoute = onOpenRoute,
                         onSelectMood = { mood ->
                             viewModel.selectFilterChip(
                                 com.zionhuang.innertube.pages.HomePage.Chip(
