@@ -13,8 +13,8 @@ android {
         applicationId = "com.kailashkhatiwada.kazo"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     buildTypes {
@@ -60,6 +60,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.palette:palette-ktx:1.0.0")
 
     val media3 = "1.5.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
