@@ -188,6 +188,7 @@ fun PlayerScreen(
                             onLyricsVisibilityChange = onLyricsVisibilityChange,
                             onSetPlaybackMediaMode = { viewModel.setPlaybackMediaMode(it) },
                             onShowOptionsSheet = { showOptionsSheet = true },
+                            onShowQueue = { showPlayNextSheet = true },
                             modifier = dismissModifier.then(
                                 if (transition != null) {
                                     Modifier.graphicsLayer {
