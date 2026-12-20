@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -749,7 +748,7 @@ fun ArtistMixMakerScreen(
                 )
                 if (suggestions.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    FlowRow(
+                    KazoChipFlow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -769,7 +768,7 @@ fun ArtistMixMakerScreen(
                     Spacer(Modifier.height(12.dp))
                     Text("Selected artists", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
-                    FlowRow(
+                    KazoChipFlow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -793,7 +792,7 @@ fun ArtistMixMakerScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(6.dp))
-                    FlowRow(
+                    KazoChipFlow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -820,7 +819,7 @@ fun ArtistMixMakerScreen(
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 Text("Mood", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                FlowRow(
+                KazoChipFlow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -835,7 +834,7 @@ fun ArtistMixMakerScreen(
                 Spacer(Modifier.height(12.dp))
                 Text("Era", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                FlowRow(
+                KazoChipFlow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -850,7 +849,7 @@ fun ArtistMixMakerScreen(
                 Spacer(Modifier.height(12.dp))
                 Text("Playlist length", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KazoChipFlow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(20, 30, 50).forEach { option ->
                         FilterChip(
                             selected = length == option,
