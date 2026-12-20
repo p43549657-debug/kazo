@@ -11,7 +11,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -32,6 +34,8 @@ import com.kailashkhatiwada.kazo.data.Integrations
 import com.kailashkhatiwada.kazo.data.KazoDatabase
 import com.kailashkhatiwada.kazo.data.SettingsStore
 import com.kailashkhatiwada.kazo.data.Song
+import com.kailashkhatiwada.kazo.data.InnerTubeResolver
+import com.kailashkhatiwada.kazo.data.StreamCandidate
 import com.kailashkhatiwada.kazo.data.StatEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +71,7 @@ class PlayerService : MediaLibraryService() {
     private var playStartedAtMs: Long = 0
     private var currentSongForStats: Song? = null
     private var resolveJob: Job? = null
-    private val candidateUrls = mutableMapOf<String, ArrayDeque<String>>()
+    private val candidateQueue = mutableMapOf<String, ArrayDeque<StreamCandidate>>()
     private val fallbackTried = mutableSetOf<String>()
 
     companion object {
@@ -79,6 +83,9 @@ class PlayerService : MediaLibraryService() {
         val lastError: StateFlow<String?> = _lastError
         fun clearError() { _lastError.value = null; _status.value = null }
         fun reportError(message: String) { _lastError.value = message }
+
+        /** Stream URL -> User-Agent registry filled by the resolver. */
+        val urlUserAgents = java.util.concurrent.ConcurrentHashMap<String, String>()
 
         /** Human-readable loading status ("Finding audio stream…", etc.)
          *  shown in mini player / Now Playing instead of a bare spinner. */
@@ -94,14 +101,34 @@ class PlayerService : MediaLibraryService() {
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .build()
-        val dataSourceFactory = DefaultDataSource.Factory(
+        val upstreamFactory = DefaultDataSource.Factory(
             this,
             OkHttpDataSource.Factory(httpClient)
                 .setUserAgent(
-                    "Mozilla/5.0 (Linux; Android 10; Infinix X657B) AppleWebKit/537.36 " +
-                        "(KHTML, like Gecko) Chrome/120.0.6099.230 Mobile Safari/537.36",
+                    "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; " +
+                        "Android 12; en_US; Oculus Quest 3; Build/SQ3A.220605.009.A1; " +
+                        "Cronet/136.0.7103.2)",
                 ),
         )
+        // Each resolved stream carries the User-Agent of the
+        // client that minted it; googlevideo rejects mismatched agents
+        // with 403, which ExoPlayer reports as a bare "Source error".
+        val dataSourceFactory = ResolvingDataSource.Factory(upstreamFactory) { spec ->
+            val url = spec.uri.toString()
+            val ua = urlUserAgents[url]
+                ?: if (url.contains("googlevideo.com")) {
+                    InnerTubeResolver.userAgentForStreamUrl(url)
+                } else {
+                    null
+                }
+            if (ua == null) {
+                spec
+            } else {
+                val headers = HashMap(spec.httpRequestHeaders)
+                headers["User-Agent"] = ua
+                spec.buildUpon().setHttpRequestHeaders(headers).build()
+            }
+        }
         player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(
@@ -207,16 +234,19 @@ class PlayerService : MediaLibraryService() {
 
         override fun onPlayerError(error: PlaybackException) {
             val song = songFromItem(player.currentMediaItem)
-            val detail = error.message ?: error.errorCodeName
+            val detail = describePlayerError(error)
             if (song != null && !song.isLocal) {
-                val next = synchronized(candidateUrls) {
-                    candidateUrls[song.id]?.removeFirstOrNull()
+                val next = synchronized(candidateQueue) {
+                    candidateQueue[song.id]?.removeFirstOrNull()
                 }
                 if (next != null) {
-                    reportStatus("That stream failed, trying another format…")
+                    reportStatus("That stream failed, trying ${next.label}…")
                     replaceCurrentUri(next)
                     return
                 }
+                // All candidates failed: drop the cache so Retry re-resolves
+                // fresh URLs instead of replaying dead ones.
+                ExtractorRepo.clearCandidateCache(song.id)
                 if (fallbackTried.add(song.id)) {
                     trySoundCloudFallback(song, detail)
                     return
@@ -226,6 +256,29 @@ class PlayerService : MediaLibraryService() {
             _lastError.value =
                 "Could not play \"${song?.title ?: "song"}\": $detail"
         }
+    }
+
+    /** Full error detail for the banner: code name, HTTP status, cause.
+     *  v1.1.0 showed only "Source error", which hid the real cause. */
+    private fun describePlayerError(error: PlaybackException): String {
+        val parts = mutableListOf<String>()
+        parts += error.errorCodeName
+        var cause: Throwable? = error.cause
+        var depth = 0
+        while (cause != null && depth < 4) {
+            when (cause) {
+                is HttpDataSource.InvalidResponseCodeException ->
+                    parts += "HTTP ${cause.responseCode} from stream server"
+                is HttpDataSource.HttpDataSourceException ->
+                    parts += "network: ${cause.message}"
+                else -> cause.message?.takeIf { it.isNotBlank() }
+                    ?.let { parts += it }
+            }
+            cause = cause.cause
+            depth++
+        }
+        if (parts.size == 1) error.message?.let { parts += it }
+        return parts.distinct().joinToString(" — ")
     }
 
     private fun recordListeningTime() {
@@ -265,20 +318,28 @@ class PlayerService : MediaLibraryService() {
         }
     }
 
-    /** Resolve one song to a playable URI. Throws with a real message. */
-    private suspend fun resolveSongUri(song: Song, quality: AudioQuality): String {
-        localUri(song)?.let { return it }
+    /** Resolve one song to a playable candidate. Throws with a real
+     *  message. Remaining candidates queue up for automatic retry. */
+    private suspend fun resolveSongCandidate(
+        song: Song,
+        quality: AudioQuality,
+    ): StreamCandidate {
+        localUri(song)?.let {
+            return StreamCandidate(it, "", "Downloaded file", verified = true)
+        }
         val dao = KazoDatabase.get(this).dao()
         dao.downloadById(song.id)?.let { dl ->
             val p = dl.filePath
-            return if (p.startsWith("content://") || p.startsWith("file://")) p
+            val uri = if (p.startsWith("content://") || p.startsWith("file://")) p
             else Uri.fromFile(File(p)).toString()
+            return StreamCandidate(uri, "", "Downloaded file", verified = true)
         }
-        val urls = ExtractorRepo.resolveAudioUrls(song, quality)
-        synchronized(candidateUrls) {
-            candidateUrls[song.id] = ArrayDeque(urls.drop(1))
+        val candidates = ExtractorRepo.resolveCandidates(song, quality)
+        candidates.forEach { urlUserAgents[it.url] = it.userAgent }
+        synchronized(candidateQueue) {
+            candidateQueue[song.id] = ArrayDeque(candidates.drop(1))
         }
-        return urls.first()
+        return candidates.first()
     }
 
     /**
@@ -308,7 +369,7 @@ class PlayerService : MediaLibraryService() {
                                     .build()
                             }
                             val uri = try {
-                                resolveSongUri(song, quality)
+                                resolveSongCandidate(song, quality).url
                             } catch (e: Exception) {
                                 if (index == 0) {
                                     _lastError.value =
@@ -352,7 +413,7 @@ class PlayerService : MediaLibraryService() {
             try {
                 if (isCurrent) reportStatus("Finding audio stream for \"${song.title}\"…")
                 val quality = SettingsStore(this@PlayerService).settings.first().quality
-                val resolvedUri = resolveSongUri(song, quality)
+                val resolvedUri = resolveSongCandidate(song, quality).url
                 launch(Dispatchers.Main) {
                     if (index < player.mediaItemCount &&
                         player.getMediaItemAt(index).mediaId == item.mediaId
@@ -383,10 +444,11 @@ class PlayerService : MediaLibraryService() {
         }
     }
 
-    private fun replaceCurrentUri(uri: String) {
+    private fun replaceCurrentUri(candidate: StreamCandidate) {
+        urlUserAgents[candidate.url] = candidate.userAgent
         val index = player.currentMediaItemIndex
         val item = player.currentMediaItem ?: return
-        player.replaceMediaItem(index, item.buildUpon().setUri(uri).build())
+        player.replaceMediaItem(index, item.buildUpon().setUri(candidate.url).build())
         player.seekTo(index, 0)
         player.prepare()
         player.play()
@@ -396,16 +458,21 @@ class PlayerService : MediaLibraryService() {
     private fun trySoundCloudFallback(song: Song, originalError: String) {
         scope.launch(Dispatchers.IO) {
             reportStatus("YouTube failed, trying SoundCloud…")
-            val fallback = ExtractorRepo.soundCloudFallback(song)
-            if (fallback == null) {
+            val quality = SettingsStore(this@PlayerService).settings.first().quality
+            val found = ExtractorRepo.soundCloudFallback(song, quality)
+            if (found == null) {
                 reportStatus(null)
                 _lastError.value = "Could not play \"${song.title}\": $originalError " +
-                    "(SoundCloud fallback found nothing either.)"
+                    "(SoundCloud fallback found no playable match either.)"
                 return@launch
             }
+            val (fallback, candidates) = found
             try {
-                val quality = SettingsStore(this@PlayerService).settings.first().quality
-                val uri = resolveSongUri(fallback, quality)
+                candidates.forEach { urlUserAgents[it.url] = it.userAgent }
+                synchronized(candidateQueue) {
+                    candidateQueue[fallback.id] = ArrayDeque(candidates.drop(1))
+                }
+                val uri = candidates.first().url
                 launch(Dispatchers.Main) {
                     val index = player.currentMediaItemIndex
                     player.replaceMediaItem(index, songToMediaItem(fallback).buildUpon().setUri(uri).build())
