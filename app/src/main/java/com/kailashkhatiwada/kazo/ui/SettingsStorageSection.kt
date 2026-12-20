@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import coil.Coil
 import com.kailashkhatiwada.kazo.data.local.SettingsDataStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -26,7 +27,8 @@ internal fun LazyListScope.settingsStorageSection(
     onShowClearCacheDialog: () -> Unit,
     settingsDataStore: SettingsDataStore,
     scope: CoroutineScope,
-    context: Context
+    context: Context,
+    viewModel: com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel? = null
 ) {
     item {
         var showSongsLimitDialog by remember { mutableStateOf(false) }
@@ -85,6 +87,48 @@ internal fun LazyListScope.settingsStorageSection(
                     ?: "Pick a Google Drive folder to copy downloads to",
                 onClick = { cloudFolderLauncher.launch(null) }
             )
+            if (cloudFolderName != null && viewModel != null) {
+                SettingsDivider()
+                SettingsActionItem(
+                    icon = Icons.Filled.CloudUpload,
+                    title = "Back Up Library to Cloud Folder",
+                    subtitle = "Save liked songs, history, downloads & playlists as kazo-backup.json in $cloudFolderName",
+                    onClick = {
+                        scope.launch {
+                            val ok = runCatching {
+                                val uriString = settingsDataStore.cloudDownloadFolderUri.first()
+                                val treeUri = uriString?.let { Uri.parse(it) } ?: return@runCatching false
+                                val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
+                                val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId)
+                                val docUri = DocumentsContract.createDocument(
+                                    context.contentResolver, parentDocUri,
+                                    "application/json", "kazo-backup.json"
+                                ) ?: return@runCatching false
+                                val json = com.kailashkhatiwada.kazo.ui.extras.buildExportJson(viewModel)
+                                context.contentResolver.openOutputStream(docUri)?.use {
+                                    it.write(json.toByteArray())
+                                }
+                                true
+                            }.getOrDefault(false)
+                            Toast.makeText(
+                                context,
+                                if (ok) "Library backed up to cloud folder" else "Backup failed — check cloud folder",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                )
+                SettingsDivider()
+                SettingsActionItem(
+                    icon = Icons.Filled.CloudOff,
+                    title = "Remove Cloud Folder",
+                    subtitle = "Stop copying downloads to $cloudFolderName (files already there stay)",
+                    onClick = {
+                        scope.launch { settingsDataStore.setCloudDownloadFolder(null, null) }
+                        Toast.makeText(context, "Cloud folder removed", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
             SettingsDivider()
             SettingsSelectItem(
                 icon = Icons.Filled.Download,
