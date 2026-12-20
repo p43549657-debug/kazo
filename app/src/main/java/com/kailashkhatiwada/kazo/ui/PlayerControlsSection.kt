@@ -49,6 +49,7 @@ import com.kailashkhatiwada.kazo.model.PlaybackState
 import com.kailashkhatiwada.kazo.model.RepeatMode
 import com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient
 import com.kailashkhatiwada.kazo.ui.extras.KazoWave
+import com.kailashkhatiwada.kazo.ui.player.KazoPlayingWaves
 import com.kailashkhatiwada.kazo.ui.player.KazoWaveformSeekBar
 import com.kailashkhatiwada.kazo.ui.player.PlayerTransition
 import com.kailashkhatiwada.kazo.ui.player.easeOutCubic
@@ -168,7 +169,17 @@ internal fun PlayerControlsAndActionsSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // --- Animated sound waves while playing ---
+        KazoPlayingWaves(
+            isPlaying = isPlaying,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(38.dp)
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
 
         // --- Waveform seek bar ---
         val sliderFraction = when {
