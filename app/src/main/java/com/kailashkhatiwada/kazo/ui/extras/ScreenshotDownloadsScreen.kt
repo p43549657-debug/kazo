@@ -2,7 +2,6 @@ package com.kailashkhatiwada.kazo.ui.extras
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -54,11 +53,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.kailashkhatiwada.kazo.data.ai.GeminiClient
+import com.kailashkhatiwada.kazo.data.ai.GeminiException
+import com.kailashkhatiwada.kazo.data.ai.GeminiKeyStore
+import com.kailashkhatiwada.kazo.data.ai.ImagePayload
 import com.kailashkhatiwada.kazo.model.MusicItem
 import com.kailashkhatiwada.kazo.model.canPlayAsTrack
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
@@ -68,8 +66,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * Screenshot to Downloads (v2.4, paras's request): pick a photo/screenshot
- * of a song list -> on-device ML Kit OCR (Latin + Devanagari, bundled
- * models, works offline) -> parse lines into song queries -> match each on
+ * of a song list -> Gemini cloud AI reads it online with the user's own
+ * Gemini API key (same key as AI Song Finder, no bundled models) ->
+ * parse lines into song queries -> match each on
  * YouTube Music via the existing search -> preview with checkboxes ->
  * download all (existing download manager, cloud-folder copy included)
  * and/or save as playlist. Manual paste-list fallback included.
@@ -120,52 +119,11 @@ internal fun parseSongLines(rawLines: List<String>): List<String> {
     return out
 }
 
-private fun decodeDownscaled(context: Context, uri: Uri, maxSide: Int = 2048): Bitmap? {
-    return runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, bounds)
-        }
-        var sample = 1
-        var w = bounds.outWidth
-        var h = bounds.outHeight
-        while (w > maxSide || h > maxSide) {
-            sample *= 2; w /= 2; h /= 2
-            if (sample >= 32) break
-        }
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, opts)
-        }
-    }.getOrNull()
-}
-
-/** OCR with bundled Latin + Devanagari recognizers; lines in reading order. */
-private fun ocrLines(bitmap: Bitmap): List<String> {
-    val image = InputImage.fromBitmap(bitmap, 0)
-    val lines = mutableListOf<String>()
-    val recognizers = listOf(
-        runCatching { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }.getOrNull(),
-        runCatching {
-            TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
-        }.getOrNull()
-    ).filterNotNull()
-    for (recognizer in recognizers) {
-        runCatching {
-            val result = Tasks.await(recognizer.process(image))
-            result.textBlocks.forEach { block ->
-                block.lines.forEach { line -> lines.add(line.text) }
-            }
-        }
-        runCatching { recognizer.close() }
-    }
-    return lines
-}
-
 @Composable
 fun ScreenshotDownloadsScreen(
     viewModel: MusicPlayerViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenGeminiGuide: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -181,6 +139,8 @@ fun ScreenshotDownloadsScreen(
     var showPaste by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("Screenshot Songs") }
     var queuedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val keyStore = remember(context) { GeminiKeyStore(context) }
+    var hasGeminiKey by remember { mutableStateOf(keyStore.isConfigured()) }
 
     fun matchQueries(queries: List<String>) {
         if (queries.isEmpty()) {
@@ -222,21 +182,40 @@ fun ScreenshotDownloadsScreen(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         imageUri = uri
+        hasGeminiKey = keyStore.isConfigured()
+        if (!hasGeminiKey) {
+            status = "This feature uses Gemini AI online with your own free Gemini key (same key as AI Song Finder). Add your key first, or paste the list below."
+            showPaste = true
+            return@rememberLauncherForActivityResult
+        }
         busy = true
         status = null
-        progressText = "Reading song names from your photo…"
+        progressText = "Gemini AI is reading your screenshot online…"
         scope.launch {
-            val lines = withContext(Dispatchers.IO) {
-                val bitmap = decodeDownscaled(context, uri)
-                if (bitmap == null) emptyList() else ocrLines(bitmap)
+            val lines = runCatching {
+                val apiKey = keyStore.readKey() ?: throw GeminiException(0, "No Gemini key saved.")
+                val jpeg = ImagePayload.prepare(context, uri, maxDimension = 2048)
+                GeminiClient().extractSongList(apiKey, keyStore.readModel(), jpeg)
             }
             progressText = null
             busy = false
-            if (lines.isEmpty()) {
-                status = "Couldn't read text from that photo. Try a sharper screenshot, or paste the list below."
+            lines.onSuccess { found ->
+                if (found.isEmpty()) {
+                    status = "Gemini couldn't find songs in that photo. Try a sharper screenshot, or paste the list below."
+                    showPaste = true
+                } else {
+                    matchQueries(parseSongLines(found))
+                }
+            }.onFailure { error ->
+                status = when {
+                    error is GeminiException && error.statusCode == 429 ->
+                        "Gemini quota reached for your key. Wait a bit and try again, or paste the list below."
+                    error is GeminiException && (error.statusCode == 400 || error.statusCode == 403) ->
+                        "Gemini rejected the request (${error.message}). Check your key in Settings, or paste the list below."
+                    else ->
+                        "Couldn't read the screenshot: ${error.message ?: "network error"}. Check internet and try again, or paste the list below."
+                }
                 showPaste = true
-            } else {
-                matchQueries(parseSongLines(lines))
             }
         }
     }
@@ -283,6 +262,22 @@ fun ScreenshotDownloadsScreen(
                     Icon(Icons.Default.ImageSearch, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(if (imageUri == null) "Pick screenshot / photo" else "Pick another photo")
+                }
+                if (!hasGeminiKey) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Gemini AI reads your screenshot online using your own free Gemini key (same key as AI Song Finder). Add it once and this works.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onOpenGeminiGuide,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text("Add my Gemini key")
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
