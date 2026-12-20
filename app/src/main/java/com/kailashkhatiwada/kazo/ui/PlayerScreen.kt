@@ -234,55 +234,13 @@ fun PlayerScreen(
                             },
                             hasQueueOrRelated = playbackState.playlist.isNotEmpty() || playNextItems.isNotEmpty(),
                             onShowQueueSheet = { showPlayNextSheet = true },
-                            onShowSleepTimer = { showSleepTimer = true },
-                            onOpenEqualizer = {
-                                onCollapse()
-                                navController.navigate("equalizer")
-                            },
+                            onShowLyrics = { onLyricsVisibilityChange(true) },
+                            onShowMore = { showOptionsSheet = true },
                             transition = transition,
                             cardTop = cardTop
                         )
                     }
 
-                    // --- Extra content cards (scrollable below the player) ---
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .padding(bottom = 32.dp)
-                            .navigationBarsPadding()
-                    ) {
-                        Spacer(modifier = Modifier.height(20.dp))
-                        SpotifyLyricsPreviewCard(
-                            presentation = lyricsPresentation,
-                            currentPosition = progress,
-                            onExpandLyrics = { onLyricsVisibilityChange(true) },
-                            onSearchLyrics = {
-                                showLyricsBrowser = true
-                                viewModel.searchLyricsOptions(lyricsSearchTitle, lyricsSearchArtist)
-                            },
-                            onSeekToLine = { viewModel.seekTo(it) }
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        PlayerAboutArtistCard(
-                            currentTrack = currentTrack,
-                            currentArtistSongs = currentArtistSongs,
-                            savedCollectionIds = savedCollectionIds,
-                            onNavigateToArtist = { route ->
-                                onCollapse()
-                                navController.navigate(route)
-                            },
-                            onToggleSavedArtist = { artistId, artistName, thumbnailUrl ->
-                                viewModel.toggleSavedArtist(
-                                    artistId = artistId,
-                                    artistName = artistName,
-                                    thumbnailUrl = thumbnailUrl
-                                )
-                            }
-                        )
-                    }
                 }
             }
         }
@@ -381,7 +339,12 @@ fun PlayerScreen(
                 showCreditsSheet = true
             },
             showCreditsSheet = showCreditsSheet,
-            onDismissCreditsSheet = { showCreditsSheet = false }
+            onDismissCreditsSheet = { showCreditsSheet = false },
+            onOpenEqualizer = {
+                showOptionsSheet = false
+                onCollapse()
+                navController.navigate("equalizer")
+            }
         )
     }
 }
