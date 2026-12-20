@@ -1,1 +1,43 @@
-cGFja2FnZSBjb20ua2FpbGFzaGtoYXRpd2FkYS5rYXpvLnVpLnRoZW1lCgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5ncmFwaGljcy5Db2xvcgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS51aS5ncmFwaGljcy5CcnVzaAoKLy8gS2F6byB0ZW1wbGF0ZSBwYWxldHRlOiBkZWVwIG5hdnkvaW5kaWdvICsgdmlvbGV0IChuYW1lcyBrZXB0IGZvciBjb21wYXRpYmlsaXR5KQp2YWwgWmluYzk1MCA9IENvbG9yKDB4RkYwQTBBMUMpIC8vIE1haW4gQmFja2dyb3VuZAp2YWwgWmluYzkwMCA9IENvbG9yKDB4RkYxMjEyMkIpIC8vIFN1cmZhY2UgLyBDYXJkcwp2YWwgWmluYzgwMCA9IENvbG9yKDB4RkYxQzFDM0EpIC8vIEJvcmRlcnMgLyBBY2NlbnRzCnZhbCBaaW5jNzAwID0gQ29sb3IoMHhGRjJBMkE1MikgLy8gU2Vjb25kYXJ5IEVsZW1lbnRzCnZhbCBaaW5jNjAwID0gQ29sb3IoMHhGRjZCNkI4RikgLy8gTXV0ZWQgVGV4dAp2YWwgWmluYzUwMCA9IENvbG9yKDB4RkY4RThFQjMpIC8vIERpc2FibGVkIC8gSGludHMKdmFsIFppbmM0MDAgPSBDb2xvcigweEZGQTVBNUM0KSAvLyBTZWNvbmRhcnkgVGV4dAp2YWwgWmluYzMwMCA9IENvbG9yKDB4RkZDOUM5RTApCnZhbCBaaW5jMjAwID0gQ29sb3IoMHhGRkRERERGMCkKdmFsIFppbmMxMDAgPSBDb2xvcigweEZGRUNFQ0Y3KQp2YWwgWmluYzUwID0gQ29sb3IoMHhGRkY1RjVGQykgIC8vIFByaW1hcnkgVGV4dAoKdmFsIEVtZXJhbGQ1MDAgPSBDb2xvcigweEZGOEI1Q0Y2KSAvLyBQcmltYXJ5IEFjY2VudAp2YWwgRW1lcmFsZDQwMCA9IENvbG9yKDB4RkZBNzhCRkEpIC8vIExpZ2h0ZXIgQWNjZW50CnZhbCBFbWVyYWxkNjAwID0gQ29sb3IoMHhGRjdDM0FFRCkKCnZhbCBFcnJvclJlZCA9IENvbG9yKDB4RkZFRjQ0NDQpCnZhbCBPdmVybGF5QmxhY2sgPSBDb2xvcigweENDMDAwMDAwKQoKLy8gQmFja3dhcmQgQ29tcGF0aWJpbGl0eSBBbGlhc2VzIGZvciBleGlzdGluZyBjb2RlIHRoYXQgaGFzbid0IGJlZW4gcmVmYWN0b3JlZCB5ZXQKdmFsIFB1cmVCbGFjayA9IFppbmM5NTAKdmFsIERlZXBlc3RDaGFyY29hbCA9IFppbmM4MDAKdmFsIFN1cmZhY2VEYXJrID0gWmluYzkwMAp2YWwgRWxlY3RyaWNWaW9sZXQgPSBFbWVyYWxkNTAwIC8vIFByaW1hcnkgYWNjZW50OiB2aW9sZXQKdmFsIEVsZWN0cmljVmlvbGV0RGFyayA9IEVtZXJhbGQ2MDAKdmFsIE5lb25QaW5rID0gQ29sb3IoMHhGRkZGMkU2MykKdmFsIE5lb25DeWFuID0gQ29sb3IoMHhGRkE3OEJGQSkKdmFsIFRleHRQcmltYXJ5ID0gWmluYzUwCnZhbCBUZXh0U2Vjb25kYXJ5ID0gWmluYzQwMAp2YWwgVGV4dE11dGVkID0gWmluYzYwMAoKLy8gR3JhZGllbnRzCnZhbCBQbGF5ZXJHcmFkaWVudFN0YXJ0ID0gQ29sb3IoMHhGRjJFMTA2NSkgLy8gRGVlcCBFbWVyYWxkIGZvciBwbGF5ZXIgYmFja2dyb3VuZAoKdmFsIE1haW5HcmFkaWVudCA9IEJydXNoLnZlcnRpY2FsR3JhZGllbnQoCiAgICBjb2xvcnMgPSBsaXN0T2YoWmluYzk1MCwgWmluYzkwMCkKKQ==
+package com.kailashkhatiwada.kazo.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+
+// Kazo template palette: deep navy/indigo + violet (names kept for compatibility)
+val Zinc950 = Color(0xFF0A0A1C) // Main Background
+val Zinc900 = Color(0xFF12122B) // Surface / Cards
+val Zinc800 = Color(0xFF1C1C3A) // Borders / Accents
+val Zinc700 = Color(0xFF2A2A52) // Secondary Elements
+val Zinc600 = Color(0xFF6B6B8F) // Muted Text
+val Zinc500 = Color(0xFF8E8EB3) // Disabled / Hints
+val Zinc400 = Color(0xFFA5A5C4) // Secondary Text
+val Zinc300 = Color(0xFFC9C9E0)
+val Zinc200 = Color(0xFFDDDDF0)
+val Zinc100 = Color(0xFFECECF7)
+val Zinc50 = Color(0xFFF5F5FC)  // Primary Text
+
+val Emerald500 = Color(0xFF8B5CF6) // Primary Accent
+val Emerald400 = Color(0xFFA78BFA) // Lighter Accent
+val Emerald600 = Color(0xFF7C3AED)
+
+val ErrorRed = Color(0xFFEF4444)
+val OverlayBlack = Color(0xCC000000)
+
+// Backward Compatibility Aliases for existing code that hasn't been refactored yet
+val PureBlack = Zinc950
+val DeepestCharcoal = Zinc800
+val SurfaceDark = Zinc900
+val ElectricViolet = Emerald500 // Primary accent: violet
+val ElectricVioletDark = Emerald600
+val NeonPink = Color(0xFFFF2E63)
+val NeonCyan = Color(0xFFA78BFA)
+val TextPrimary = Zinc50
+val TextSecondary = Zinc400
+val TextMuted = Zinc600
+
+// Gradients
+val PlayerGradientStart = Color(0xFF2E1065) // Deep Emerald for player background
+
+val MainGradient = Brush.verticalGradient(
+    colors = listOf(Zinc950, Zinc900)
+)
