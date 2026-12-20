@@ -82,9 +82,9 @@ internal fun LazyListScope.settingsStorageSection(
         SettingsSection(title = "Downloads") {
             SettingsActionItem(
                 icon = Icons.Filled.CloudUpload,
-                title = "Cloud Download Folder",
+                title = "Cloud Download Folder (max storage)",
                 subtitle = cloudFolderName?.let { "Copying downloads to: $it" }
-                    ?: "Pick a Google Drive folder to copy downloads to",
+                    ?: "Pick a Google Drive folder — Downloads storage becomes as big as your Drive",
                 onClick = { cloudFolderLauncher.launch(null) }
             )
             if (cloudFolderName != null && viewModel != null) {
