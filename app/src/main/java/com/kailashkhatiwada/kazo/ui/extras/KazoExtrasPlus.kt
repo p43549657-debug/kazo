@@ -596,7 +596,7 @@ private fun PlusCard(
     }
 }
 
-private fun buildExportJson(viewModel: MusicPlayerViewModel): String {
+internal fun buildExportJson(viewModel: MusicPlayerViewModel): String {
     val root = JSONObject()
     root.put("app", "Kazo")
     root.put("exportedAt", System.currentTimeMillis())
@@ -805,7 +805,7 @@ fun WrappedScreen(
                 }
             }
             item { KazoSectionTitle(title = "Top songs", subtitle = "Tap to play your Wrapped") }
-            items(topSongs, key = { it.id }) { row ->
+            items(topSongs.distinctBy { it.id }, key = { it.id }) { row ->
                 val item = MusicItem(
                     id = row.id, title = row.title, artist = row.artist,
                     duration = row.duration, thumbnailUrl = row.thumbnailUrl,
