@@ -18,10 +18,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -71,6 +74,7 @@ internal fun PlayerTopModeHeader(
     onShowOptionsSheet: () -> Unit,
     optionsIcon: ImageVector = Icons.Default.MoreVert,
     optionsContentDescription: String = "Options",
+    onShowQueue: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Spacer(modifier = Modifier.height(8.dp))
@@ -80,11 +84,7 @@ internal fun PlayerTopModeHeader(
     ) {
         IconButton(
             onClick = onCollapse,
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.10f))
-                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            modifier = Modifier.size(46.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
@@ -94,14 +94,25 @@ internal fun PlayerTopModeHeader(
             )
         }
 
-        // AUDIO / VIDEO / LYRICS — Icon-only minimal mode toggle
+        if (onShowQueue != null) {
+            IconButton(onClick = onShowQueue, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    imageVector = Icons.Default.QueueMusic,
+                    contentDescription = "Queue",
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+        }
+
+        // Song / Video / Lyrics pill toggle
         val isVideoMode = playbackState.mediaMode == PlaybackMediaMode.VIDEO && !isLyricsVisible
         val playerModeIndex = when {
             isLyricsVisible -> 2
             isVideoMode -> 1
             else -> 0
         }
-        val pillSegmentWidth = 52.dp
+        val pillSegmentWidth = 66.dp
         val pillOffset by animateDpAsState(
             targetValue = pillSegmentWidth * playerModeIndex,
             animationSpec = tween(durationMillis = 220),
@@ -146,11 +157,11 @@ internal fun PlayerTopModeHeader(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
-                            contentDescription = "Audio Mode",
-                            tint = if (playerModeIndex == 0) Color.White else Color.White.copy(alpha = 0.78f),
-                            modifier = Modifier.size(19.dp)
+                        Text(
+                            text = "Song",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (playerModeIndex == 0) FontWeight.Bold else FontWeight.Medium,
+                            color = if (playerModeIndex == 0) Color.White else Color.White.copy(alpha = 0.78f)
                         )
                     }
                     // Video Icon
@@ -167,11 +178,11 @@ internal fun PlayerTopModeHeader(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.OndemandVideo,
-                            contentDescription = "Video Mode",
-                            tint = if (playerModeIndex == 1) Color.White else Color.White.copy(alpha = 0.78f),
-                            modifier = Modifier.size(19.dp)
+                        Text(
+                            text = "Video",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (playerModeIndex == 1) FontWeight.Bold else FontWeight.Medium,
+                            color = if (playerModeIndex == 1) Color.White else Color.White.copy(alpha = 0.78f)
                         )
                     }
                     // Lyrics Icon
@@ -187,11 +198,11 @@ internal fun PlayerTopModeHeader(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Lyrics,
-                            contentDescription = "Lyrics Mode",
-                            tint = if (playerModeIndex == 2) Color.White else Color.White.copy(alpha = 0.78f),
-                            modifier = Modifier.size(19.dp)
+                        Text(
+                            text = "Lyrics",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (playerModeIndex == 2) FontWeight.Bold else FontWeight.Medium,
+                            color = if (playerModeIndex == 2) Color.White else Color.White.copy(alpha = 0.78f)
                         )
                     }
                 }
@@ -201,11 +212,7 @@ internal fun PlayerTopModeHeader(
         // Menu Button -> opens the YouTube Music style action sheet
         IconButton(
             onClick = onShowOptionsSheet,
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.10f))
-                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            modifier = Modifier.size(46.dp)
         ) {
             Icon(
                 imageVector = optionsIcon,
