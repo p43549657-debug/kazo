@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -408,8 +409,27 @@ internal fun ColumnScope.PlayerArtworkOrVideoSection(
                             .sizeIn(maxWidth = 350.dp, maxHeight = 350.dp)
                             .fillMaxWidth(0.88f)
                             .aspectRatio(1f)
-                            .shadow(20.dp, RoundedCornerShape(20.dp))
-                            .clip(RoundedCornerShape(20.dp))
+                            .shadow(
+                                20.dp,
+                                RoundedCornerShape(
+                                    topStart = 36.dp, topEnd = 36.dp,
+                                    bottomEnd = 36.dp, bottomStart = 10.dp
+                                )
+                            )
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = 36.dp, topEnd = 36.dp,
+                                    bottomEnd = 36.dp, bottomStart = 10.dp
+                                )
+                            )
+                            .border(
+                                width = 2.dp,
+                                brush = com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient,
+                                shape = RoundedCornerShape(
+                                    topStart = 36.dp, topEnd = 36.dp,
+                                    bottomEnd = 36.dp, bottomStart = 10.dp
+                                )
+                            )
                             .background(Zinc800),
                         contentScale = ContentScale.Crop,
                         onError = {
