@@ -1,4 +1,4 @@
-# Kazo v2.0.0 — feature status
+# Kazo v2.2.0 — feature status
 
 Fork-and-rebrand rebuild: every engine/screen from the upstream GPL-3.0
 codebase kept working, rebranded to Kazo (package
@@ -39,3 +39,20 @@ com.kailashkhatiwada.kazo, developer Kailash Khatiwada), plus Kazo extras.
 ## Deferred extras (risk to build/playback parity)
 - Listening stats screen, smart shuffle, smart downloads, duplicate
   cleaner, Android Auto browsing — next round after phone playback test.
+
+
+## v2.2.0 — unique Kazo identity + advanced extras
+- Signature identity: Kazo Wave mark, violet-magenta-cyan gradient, floating
+  bottom bar with raised Kazo Lab orb, asymmetric rounded cards/artwork,
+  floating mini-player with gradient play button
+- Kazo Lab hub (centre orb): Artist Mix Maker (pick artists + mood/era/length
+  -> generated playlist, preview, save/play), AI Daily Mixes (time-of-day +
+  activity mixes, taste More/Less controls), Kazo Wrapped (month/year recap,
+  badges, shareable text + card image), Listening Stats (plays, estimated
+  minutes, streak, weekly chart, top songs/artists), Discover (mood radio,
+  because-you-listened, new releases), Smart Downloads (liked/most-played
+  auto-download, Wi-Fi only, storage cap), Duplicate Cleaner, Smart Shuffle
+  (liked/recent weighted, artist spread; also in queue), Similar-song Radio,
+  Car Mode, playback speed, sleep fade-out, wake-up mix, private session,
+  explicit filter, discovery mode, high contrast + larger text, data export
+  (JSON), share song
