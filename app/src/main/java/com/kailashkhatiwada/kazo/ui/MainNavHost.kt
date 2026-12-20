@@ -43,7 +43,9 @@ internal fun MainNavHost(
         if (topLevelDestinations.any { it.route == route }) {
             navController.navigateToTab(route)
         } else {
-            navController.navigate(route) { launchSingleTop = true }
+            runCatching {
+                navController.navigate(route) { launchSingleTop = true }
+            }
         }
     }
     val openSearch: (String?) -> Unit = { query -> navController.navigateToSearch(query) }
