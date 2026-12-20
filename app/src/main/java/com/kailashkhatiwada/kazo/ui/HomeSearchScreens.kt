@@ -77,7 +77,8 @@ private val MOODS = listOf(
     Mood("Old Classics", "📻", "old hindi songs classics kishore kumar", listOf(Color(0xFF92400E), Color(0xFF451A03))),
 )
 
-/** Menu 1 — Home: pick a mood, get songs. Below: Explore. */
+/** Home feed (greeting, search shortcut, Quick Picks,
+ *  recently played rail, trending) plus Kazo's extra mood picker. */
 @Composable
 fun HomeScreen(vm: AppViewModel) {
     val history by vm.history.collectAsState()
@@ -91,17 +92,47 @@ fun HomeScreen(vm: AppViewModel) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         item {
             Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp)) {
+                val hour = java.util.Calendar.getInstance()
+                    .get(java.util.Calendar.HOUR_OF_DAY)
                 Text(
-                    "Kazo 🎵",
+                    when (hour) {
+                        in 5..11 -> "Good morning ☀️"
+                        in 12..16 -> "Good afternoon 🌤️"
+                        in 17..20 -> "Good evening 🌆"
+                        else -> "Good night 🌙"
+                    },
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "How are you feeling today?",
+                    "Kazo • How are you feeling today?",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(16.dp))
+                // Search shortcut bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { vm.goTab(Screen.Search) }
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.Search,
+                        contentDescription = "Search",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "Search a song or artist",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         item { Spacer(Modifier.height(18.dp)) }
@@ -160,6 +191,19 @@ fun HomeScreen(vm: AppViewModel) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
+        }
+
+        if (trending.isNotEmpty()) {
+            item { SectionTitle("Quick picks ⚡") }
+            item {
+                LazyRow(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    items(trending.take(10)) { song ->
+                        SongCard(song) {
+                            PlayerController.playSongs(trending, trending.indexOf(song))
+                        }
+                    }
+                }
+            }
         }
 
         if (history.isNotEmpty()) {
