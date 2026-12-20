@@ -20,10 +20,10 @@ object ImagePayload {
     private const val JPEG_QUALITY = 85
     private const val MAX_BYTES = 8 * 1024 * 1024
 
-    suspend fun prepare(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {
+    suspend fun prepare(context: Context, uri: Uri, maxDimension: Int = MAX_DIMENSION): ByteArray = withContext(Dispatchers.IO) {
         val request = ImageRequest.Builder(context)
             .data(uri)
-            .size(MAX_DIMENSION, MAX_DIMENSION)
+            .size(maxDimension, maxDimension)
             .allowHardware(false)
             .build()
 
