@@ -1,1 +1,160 @@
-cGFja2FnZSBjb20ua2FpbGFzaGtoYXRpd2FkYS5rYXpvLnVpCgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5mb3VuZGF0aW9uLmxhenkuTGF6eUxpc3RTY29wZQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbC5pY29ucy5JY29ucwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5tYXRlcmlhbC5pY29ucy5maWxsZWQuKgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLmNvbGxlY3RBc1N0YXRlCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuZ2V0VmFsdWUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UucnVudGltZS5tdXRhYmxlU3RhdGVPZgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLnJlbWVtYmVyCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLnJ1bnRpbWUuc2V0VmFsdWUKaW1wb3J0IGNvbS5rYWlsYXNoa2hhdGl3YWRhLmthem8uZGF0YS5sb2NhbC5TZXR0aW5nc0RhdGFTdG9yZQppbXBvcnQga290bGlueC5jb3JvdXRpbmVzLkNvcm91dGluZVNjb3BlCmltcG9ydCBrb3RsaW54LmNvcm91dGluZXMubGF1bmNoCgppbnRlcm5hbCBmdW4gTGF6eUxpc3RTY29wZS5zZXR0aW5nc1BsYXliYWNrU2VjdGlvbigKICAgIGF1ZGlvUXVhbGl0eTogU3RyaW5nLAogICAgb25TaG93QXVkaW9RdWFsaXR5RGlhbG9nOiAoKSAtPiBVbml0LAogICAgY3Jvc3NmYWRlRHVyYXRpb246IFN0cmluZywKICAgIG9uU2hvd0Nyb3NzZmFkZURpYWxvZzogKCkgLT4gVW5pdCwKICAgIGRhdGFTYXZlcjogQm9vbGVhbiwKICAgIGhhcHRpY0ZlZWRiYWNrOiBCb29sZWFuLAogICAgb25OYXZpZ2F0ZVRvRXF1YWxpemVyOiAoKSAtPiBVbml0ID0ge30sCiAgICBzZXR0aW5nc0RhdGFTdG9yZTogU2V0dGluZ3NEYXRhU3RvcmUsCiAgICBzY29wZTogQ29yb3V0aW5lU2NvcGUKKSB7CiAgICBpdGVtIHsKICAgICAgICB2YWwgZG91YmxlVGFwU2Vla0R1cmF0aW9uIGJ5IHNldHRpbmdzRGF0YVN0b3JlLmRvdWJsZVRhcFNlZWtEdXJhdGlvbi5jb2xsZWN0QXNTdGF0ZShpbml0aWFsID0gIjEwIikKICAgICAgICB2YWwga2VlcFNjcmVlbkF3YWtlIGJ5IHNldHRpbmdzRGF0YVN0b3JlLmtlZXBTY3JlZW5Bd2FrZS5jb2xsZWN0QXNTdGF0ZShpbml0aWFsID0gZmFsc2UpCiAgICAgICAgdmFsIHBhdXNlT25EaXNjb25uZWN0IGJ5IHNldHRpbmdzRGF0YVN0b3JlLnBhdXNlT25EaXNjb25uZWN0LmNvbGxlY3RBc1N0YXRlKGluaXRpYWwgPSB0cnVlKQogICAgICAgIHZhbCByZXNldFRvQXJ0d29ya09uVHJhY2tDaGFuZ2UgYnkgc2V0dGluZ3NEYXRhU3RvcmUucmVzZXRUb0FydHdvcmtPblRyYWNrQ2hhbmdlLmNvbGxlY3RBc1N0YXRlKGluaXRpYWwgPSB0cnVlKQogICAgICAgIHZhbCBvcGVuUGxheWVyT25UcmFja1NlbGVjdCBieSBzZXR0aW5nc0RhdGFTdG9yZS5vcGVuUGxheWVyT25UcmFja1NlbGVjdC5jb2xsZWN0QXNTdGF0ZShpbml0aWFsID0gdHJ1ZSkKICAgICAgICB2YXIgc2hvd1NlZWtEaWFsb2cgYnkgcmVtZW1iZXIgeyBtdXRhYmxlU3RhdGVPZihmYWxzZSkgfQogICAgICAgIHZhciBzaG93VHJhY2tTZWxlY3RBY3Rpb25EaWFsb2cgYnkgcmVtZW1iZXIgeyBtdXRhYmxlU3RhdGVPZihmYWxzZSkgfQoKICAgICAgICBTZXR0aW5nc1NlY3Rpb24odGl0bGUgPSAiQXVkaW8gUXVhbGl0eSAmIFN0cmVhbWluZyIpIHsKICAgICAgICAgICAgU2V0dGluZ3NTZWxlY3RJdGVtKAogICAgICAgICAgICAgICAgaWNvbiA9IEljb25zLkZpbGxlZC5HcmFwaGljRXEsCiAgICAgICAgICAgICAgICB0aXRsZSA9ICJFcXVhbGl6ZXIiLAogICAgICAgICAgICAgICAgdmFsdWUgPSAiT3BlbiIsCiAgICAgICAgICAgICAgICBvbkNsaWNrID0gb25OYXZpZ2F0ZVRvRXF1YWxpemVyCiAgICAgICAgICAgICkKICAgICAgICAgICAgU2V0dGluZ3NEaXZpZGVyKCkKICAgICAgICAgICAgU2V0dGluZ3NTZWxlY3RJdGVtKAogICAgICAgICAgICAgICAgaWNvbiA9IEljb25zLkZpbGxlZC5IaWdoUXVhbGl0eSwKICAgICAgICAgICAgICAgIHRpdGxlID0gIlN0cmVhbWluZyBRdWFsaXR5IiwKICAgICAgICAgICAgICAgIHZhbHVlID0gYXVkaW9RdWFsaXR5LAogICAgICAgICAgICAgICAgb25DbGljayA9IG9uU2hvd0F1ZGlvUXVhbGl0eURpYWxvZwogICAgICAgICAgICApCiAgICAgICAgICAgIFNldHRpbmdzRGl2aWRlcigpCiAgICAgICAgICAgIFNldHRpbmdzU2VsZWN0SXRlbSgKICAgICAgICAgICAgICAgIGljb24gPSBJY29ucy5GaWxsZWQuR3JhcGhpY0VxLAogICAgICAgICAgICAgICAgdGl0bGUgPSAiQ3Jvc3NmYWRlIiwKICAgICAgICAgICAgICAgIHZhbHVlID0gY3Jvc3NmYWRlRHVyYXRpb24sCiAgICAgICAgICAgICAgICBvbkNsaWNrID0gb25TaG93Q3Jvc3NmYWRlRGlhbG9nCiAgICAgICAgICAgICkKICAgICAgICAgICAgU2V0dGluZ3NEaXZpZGVyKCkKICAgICAgICAgICAgU2V0dGluZ3NTd2l0Y2hJdGVtKAogICAgICAgICAgICAgICAgaWNvbiA9IEljb25zLkZpbGxlZC5EYXRhU2F2ZXJPbiwKICAgICAgICAgICAgICAgIHRpdGxlID0gIkRhdGEgU2F2ZXIiLAogICAgICAgICAgICAgICAgc3VidGl0bGUgPSAiTG93ZXIgc3RyZWFtIGJpdHJhdGUgb24gbW9iaWxlIGRhdGEiLAogICAgICAgICAgICAgICAgY2hlY2tlZCA9IGRhdGFTYXZlciwKICAgICAgICAgICAgICAgIG9uQ2hlY2tlZENoYW5nZSA9IHsgZW5hYmxlZCAtPgogICAgICAgICAgICAgICAgICAgIHNjb3BlLmxhdW5jaCB7IHNldHRpbmdzRGF0YVN0b3JlLnNldERhdGFTYXZlcihlbmFibGVkKSB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICkKICAgICAgICAgICAgU2V0dGluZ3NEaXZpZGVyKCkKICAgICAgICAgICAgU2V0dGluZ3NTd2l0Y2hJdGVtKAogICAgICAgICAgICAgICAgaWNvbiA9IEljb25zLkZpbGxlZC5WaWJyYXRpb24sCiAgICAgICAgICAgICAgICB0aXRsZSA9ICJIYXB0aWMgRmVlZGJhY2siLAogICAgICAgICAgICAgICAgc3VidGl0bGUgPSAiU3VidGxlIHZpYnJhdGlvbnMgb24gY29udHJvbHMiLAogICAgICAgICAgICAgICAgY2hlY2tlZCA9IGhhcHRpY0ZlZWRiYWNrLAogICAgICAgICAgICAgICAgb25DaGVja2VkQ2hhbmdlID0geyBlbmFibGVkIC0+CiAgICAgICAgICAgICAgICAgICAgc2NvcGUubGF1bmNoIHsgc2V0dGluZ3NEYXRhU3RvcmUuc2V0SGFwdGljRmVlZGJhY2soZW5hYmxlZCkgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICApCiAgICAgICAgfQoKICAgICAgICBTZXR0aW5nc1NlY3Rpb24odGl0bGUgPSAiUGxheWVyIENvbnRyb2xzICYgQmVoYXZpb3JzIikgewogICAgICAgICAgICBTZXR0aW5nc1NlbGVjdEl0ZW0oCiAgICAgICAgICAgICAgICBpY29uID0gSWNvbnMuRmlsbGVkLkZhc3RGb3J3YXJkLAogICAgICAgICAgICAgICAgdGl0bGUgPSAiRG91YmxlLVRhcCBTZWVrIiwKICAgICAgICAgICAgICAgIHZhbHVlID0gIiR7ZG91YmxlVGFwU2Vla0R1cmF0aW9ufXMiLAogICAgICAgICAgICAgICAgb25DbGljayA9IHsgc2hvd1NlZWtEaWFsb2cgPSB0cnVlIH0KICAgICAgICAgICAgKQogICAgICAgICAgICBTZXR0aW5nc0RpdmlkZXIoKQogICAgICAgICAgICBTZXR0aW5nc1N3aXRjaEl0ZW0oCiAgICAgICAgICAgICAgICBpY29uID0gSWNvbnMuRmlsbGVkLlNjcmVlbkxvY2tQb3J0cmFpdCwKICAgICAgICAgICAgICAgIHRpdGxlID0gIktlZXAgU2NyZWVuIEF3YWtlIiwKICAgICAgICAgICAgICAgIHN1YnRpdGxlID0gIlByZXZlbnQgc2NyZWVuIGZyb20gc2xlZXBpbmcgd2hpbGUgcGxheWVyIG9yIGx5cmljcyBhcmUgb3BlbiIsCiAgICAgICAgICAgICAgICBjaGVja2VkID0ga2VlcFNjcmVlbkF3YWtlLAogICAgICAgICAgICAgICAgb25DaGVja2VkQ2hhbmdlID0geyBlbmFibGVkIC0+CiAgICAgICAgICAgICAgICAgICAgc2NvcGUubGF1bmNoIHsgc2V0dGluZ3NEYXRhU3RvcmUuc2V0S2VlcFNjcmVlbkF3YWtlKGVuYWJsZWQpIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgKQogICAgICAgICAgICBTZXR0aW5nc0RpdmlkZXIoKQogICAgICAgICAgICBTZXR0aW5nc1N3aXRjaEl0ZW0oCiAgICAgICAgICAgICAgICBpY29uID0gSWNvbnMuRmlsbGVkLkhlYWRwaG9uZXMsCiAgICAgICAgICAgICAgICB0aXRsZSA9ICJQYXVzZSBvbiBEaXNjb25uZWN0IiwKICAgICAgICAgICAgICAgIHN1YnRpdGxlID0gIkF1dG9tYXRpY2FsbHkgcGF1c2Ugd2hlbiBoZWFkcGhvbmVzIG9yIEJsdWV0b290aCBkaXNjb25uZWN0IiwKICAgICAgICAgICAgICAgIGNoZWNrZWQgPSBwYXVzZU9uRGlzY29ubmVjdCwKICAgICAgICAgICAgICAgIG9uQ2hlY2tlZENoYW5nZSA9IHsgZW5hYmxlZCAtPgogICAgICAgICAgICAgICAgICAgIHNjb3BlLmxhdW5jaCB7IHNldHRpbmdzRGF0YVN0b3JlLnNldFBhdXNlT25EaXNjb25uZWN0KGVuYWJsZWQpIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgKQogICAgICAgICAgICBTZXR0aW5nc0RpdmlkZXIoKQogICAgICAgICAgICBTZXR0aW5nc1NlbGVjdEl0ZW0oCiAgICAgICAgICAgICAgICBpY29uID0gSWNvbnMuRmlsbGVkLk9wZW5JbkZ1bGwsCiAgICAgICAgICAgICAgICB0aXRsZSA9ICJUcmFjayBTZWxlY3Rpb24gQWN0aW9uIiwKICAgICAgICAgICAgICAgIHZhbHVlID0gaWYgKG9wZW5QbGF5ZXJPblRyYWNrU2VsZWN0KSAiT3BlbiBGdWxsIFBsYXllciIgZWxzZSAiUGxheSBpbiBNaW5pIFBsYXllciIsCiAgICAgICAgICAgICAgICBvbkNsaWNrID0geyBzaG93VHJhY2tTZWxlY3RBY3Rpb25EaWFsb2cgPSB0cnVlIH0KICAgICAgICAgICAgKQogICAgICAgICAgICBTZXR0aW5nc0RpdmlkZXIoKQogICAgICAgICAgICBTZXR0aW5nc1N3aXRjaEl0ZW0oCiAgICAgICAgICAgICAgICBpY29uID0gSWNvbnMuRmlsbGVkLkltYWdlLAogICAgICAgICAgICAgICAgdGl0bGUgPSAiUmVzZXQgdG8gQXJ0d29yayBvbiBTb25nIENoYW5nZSIsCiAgICAgICAgICAgICAgICBzdWJ0aXRsZSA9ICJBdXRvbWF0aWNhbGx5IHJldHVybiB0byBjb3ZlciBhcnQgdmlldyB3aGVuIGEgbmV3IHRyYWNrIHBsYXlzIiwKICAgICAgICAgICAgICAgIGNoZWNrZWQgPSByZXNldFRvQXJ0d29ya09uVHJhY2tDaGFuZ2UsCiAgICAgICAgICAgICAgICBvbkNoZWNrZWRDaGFuZ2UgPSB7IGVuYWJsZWQgLT4KICAgICAgICAgICAgICAgICAgICBzY29wZS5sYXVuY2ggeyBzZXR0aW5nc0RhdGFTdG9yZS5zZXRSZXNldFRvQXJ0d29ya09uVHJhY2tDaGFuZ2UoZW5hYmxlZCkgfQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICApCiAgICAgICAgfQoKICAgICAgICBpZiAoc2hvd1RyYWNrU2VsZWN0QWN0aW9uRGlhbG9nKSB7CiAgICAgICAgICAgIFNlbGVjdGlvbkRpYWxvZygKICAgICAgICAgICAgICAgIHRpdGxlID0gIldoZW4gVHJhY2sgU2VsZWN0ZWQiLAogICAgICAgICAgICAgICAgb3B0aW9ucyA9IGxpc3RPZigiT3BlbiBGdWxsIFBsYXllciIsICJQbGF5IGluIE1pbmkgUGxheWVyIiksCiAgICAgICAgICAgICAgICBzZWxlY3RlZE9wdGlvbiA9IGlmIChvcGVuUGxheWVyT25UcmFja1NlbGVjdCkgIk9wZW4gRnVsbCBQbGF5ZXIiIGVsc2UgIlBsYXkgaW4gTWluaSBQbGF5ZXIiLAogICAgICAgICAgICAgICAgZGVzY3JpcHRpb25zID0gbWFwT2YoCiAgICAgICAgICAgICAgICAgICAgIk9wZW4gRnVsbCBQbGF5ZXIiIHRvICJFeHBhbmQgdGhlIGZ1bGwgcGxheWVyIHdoZW4geW91IHBpY2sgYSBzb25nIGZyb20gYSBsaXN0IiwKICAgICAgICAgICAgICAgICAgICAiUGxheSBpbiBNaW5pIFBsYXllciIgdG8gIlN0YXJ0IHBsYXliYWNrIHdpdGhvdXQgbGVhdmluZyB0aGUgY3VycmVudCBzY3JlZW4iCiAgICAgICAgICAgICAgICApLAogICAgICAgICAgICAgICAgb25PcHRpb25TZWxlY3RlZCA9IHsgc2VsZWN0ZWQgLT4KICAgICAgICAgICAgICAgICAgICBzY29wZS5sYXVuY2ggeyBzZXR0aW5nc0RhdGFTdG9yZS5zZXRPcGVuUGxheWVyT25UcmFja1NlbGVjdChzZWxlY3RlZCA9PSAiT3BlbiBGdWxsIFBsYXllciIpIH0KICAgICAgICAgICAgICAgICAgICBzaG93VHJhY2tTZWxlY3RBY3Rpb25EaWFsb2cgPSBmYWxzZQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgIG9uRGlzbWlzcyA9IHsgc2hvd1RyYWNrU2VsZWN0QWN0aW9uRGlhbG9nID0gZmFsc2UgfQogICAgICAgICAgICApCiAgICAgICAgfQoKICAgICAgICBpZiAoc2hvd1NlZWtEaWFsb2cpIHsKICAgICAgICAgICAgU2VsZWN0aW9uRGlhbG9nKAogICAgICAgICAgICAgICAgdGl0bGUgPSAiRG91YmxlLVRhcCBTZWVrIER1cmF0aW9uIiwKICAgICAgICAgICAgICAgIG9wdGlvbnMgPSBsaXN0T2YoIjUiLCAiMTAiLCAiMTUiLCAiMzAiKSwKICAgICAgICAgICAgICAgIHNlbGVjdGVkT3B0aW9uID0gZG91YmxlVGFwU2Vla0R1cmF0aW9uLAogICAgICAgICAgICAgICAgZGVzY3JpcHRpb25zID0gbWFwT2YoCiAgICAgICAgICAgICAgICAgICAgIjUiIHRvICJKdW1wIDUgc2Vjb25kcyBmb3J3YXJkIG9yIGJhY2siLAogICAgICAgICAgICAgICAgICAgICIxMCIgdG8gIkJhbGFuY2VkIGRlZmF1bHQgZm9yIG1vc3Qgc29uZ3MiLAogICAgICAgICAgICAgICAgICAgICIxNSIgdG8gIlNraXAgZnVydGhlciB3aXRoIGVhY2ggZG91YmxlIHRhcCIsCiAgICAgICAgICAgICAgICAgICAgIjMwIiB0byAiTGFyZ2UganVtcHMgZm9yIGxvbmcgdHJhY2tzIgogICAgICAgICAgICAgICAgKSwKICAgICAgICAgICAgICAgIG9uT3B0aW9uU2VsZWN0ZWQgPSB7IHNlbGVjdGVkIC0+CiAgICAgICAgICAgICAgICAgICAgc2NvcGUubGF1bmNoIHsgc2V0dGluZ3NEYXRhU3RvcmUuc2V0RG91YmxlVGFwU2Vla0R1cmF0aW9uKHNlbGVjdGVkKSB9CiAgICAgICAgICAgICAgICAgICAgc2hvd1NlZWtEaWFsb2cgPSBmYWxzZQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgIG9uRGlzbWlzcyA9IHsgc2hvd1NlZWtEaWFsb2cgPSBmYWxzZSB9CiAgICAgICAgICAgICkKICAgICAgICB9CiAgICB9Cn0K
+package com.kailashkhatiwada.kazo.ui
+
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.kailashkhatiwada.kazo.data.local.SettingsDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+internal fun LazyListScope.settingsPlaybackSection(
+    audioQuality: String,
+    onShowAudioQualityDialog: () -> Unit,
+    crossfadeDuration: String,
+    onShowCrossfadeDialog: () -> Unit,
+    dataSaver: Boolean,
+    hapticFeedback: Boolean,
+    onNavigateToEqualizer: () -> Unit = {},
+    settingsDataStore: SettingsDataStore,
+    scope: CoroutineScope
+) {
+    item {
+        val doubleTapSeekDuration by settingsDataStore.doubleTapSeekDuration.collectAsState(initial = "10")
+        val keepScreenAwake by settingsDataStore.keepScreenAwake.collectAsState(initial = false)
+        val pauseOnDisconnect by settingsDataStore.pauseOnDisconnect.collectAsState(initial = true)
+        val resetToArtworkOnTrackChange by settingsDataStore.resetToArtworkOnTrackChange.collectAsState(initial = true)
+        val openPlayerOnTrackSelect by settingsDataStore.openPlayerOnTrackSelect.collectAsState(initial = true)
+        var showSeekDialog by remember { mutableStateOf(false) }
+        var showTrackSelectActionDialog by remember { mutableStateOf(false) }
+
+        SettingsSection(title = "Audio Quality & Streaming") {
+            SettingsSelectItem(
+                icon = Icons.Filled.GraphicEq,
+                title = "Equalizer",
+                value = "Open",
+                onClick = onNavigateToEqualizer
+            )
+            SettingsDivider()
+            SettingsSelectItem(
+                icon = Icons.Filled.HighQuality,
+                title = "Streaming Quality",
+                value = audioQuality,
+                onClick = onShowAudioQualityDialog
+            )
+            SettingsDivider()
+            SettingsSelectItem(
+                icon = Icons.Filled.GraphicEq,
+                title = "Crossfade",
+                value = crossfadeDuration,
+                onClick = onShowCrossfadeDialog
+            )
+            SettingsDivider()
+            SettingsSwitchItem(
+                icon = Icons.Filled.DataSaverOn,
+                title = "Data Saver",
+                subtitle = "Lower stream bitrate on mobile data",
+                checked = dataSaver,
+                onCheckedChange = { enabled ->
+                    scope.launch { settingsDataStore.setDataSaver(enabled) }
+                }
+            )
+            SettingsDivider()
+            SettingsSwitchItem(
+                icon = Icons.Filled.Vibration,
+                title = "Haptic Feedback",
+                subtitle = "Subtle vibrations on controls",
+                checked = hapticFeedback,
+                onCheckedChange = { enabled ->
+                    scope.launch { settingsDataStore.setHapticFeedback(enabled) }
+                }
+            )
+        }
+
+        SettingsSection(title = "Player Controls & Behaviors") {
+            SettingsSelectItem(
+                icon = Icons.Filled.FastForward,
+                title = "Double-Tap Seek",
+                value = "${doubleTapSeekDuration}s",
+                onClick = { showSeekDialog = true }
+            )
+            SettingsDivider()
+            SettingsSwitchItem(
+                icon = Icons.Filled.ScreenLockPortrait,
+                title = "Keep Screen Awake",
+                subtitle = "Prevent screen from sleeping while player or lyrics are open",
+                checked = keepScreenAwake,
+                onCheckedChange = { enabled ->
+                    scope.launch { settingsDataStore.setKeepScreenAwake(enabled) }
+                }
+            )
+            SettingsDivider()
+            SettingsSwitchItem(
+                icon = Icons.Filled.Headphones,
+                title = "Pause on Disconnect",
+                subtitle = "Automatically pause when headphones or Bluetooth disconnect",
+                checked = pauseOnDisconnect,
+                onCheckedChange = { enabled ->
+                    scope.launch { settingsDataStore.setPauseOnDisconnect(enabled) }
+                }
+            )
+            SettingsDivider()
+            SettingsSelectItem(
+                icon = Icons.Filled.OpenInFull,
+                title = "Track Selection Action",
+                value = if (openPlayerOnTrackSelect) "Open Full Player" else "Play in Mini Player",
+                onClick = { showTrackSelectActionDialog = true }
+            )
+            SettingsDivider()
+            SettingsSwitchItem(
+                icon = Icons.Filled.Image,
+                title = "Reset to Artwork on Song Change",
+                subtitle = "Automatically return to cover art view when a new track plays",
+                checked = resetToArtworkOnTrackChange,
+                onCheckedChange = { enabled ->
+                    scope.launch { settingsDataStore.setResetToArtworkOnTrackChange(enabled) }
+                }
+            )
+        }
+
+        if (showTrackSelectActionDialog) {
+            SelectionDialog(
+                title = "When Track Selected",
+                options = listOf("Open Full Player", "Play in Mini Player"),
+                selectedOption = if (openPlayerOnTrackSelect) "Open Full Player" else "Play in Mini Player",
+                descriptions = mapOf(
+                    "Open Full Player" to "Expand the full player when you pick a song from a list",
+                    "Play in Mini Player" to "Start playback without leaving the current screen"
+                ),
+                onOptionSelected = { selected ->
+                    scope.launch { settingsDataStore.setOpenPlayerOnTrackSelect(selected == "Open Full Player") }
+                    showTrackSelectActionDialog = false
+                },
+                onDismiss = { showTrackSelectActionDialog = false }
+            )
+        }
+
+        if (showSeekDialog) {
+            SelectionDialog(
+                title = "Double-Tap Seek Duration",
+                options = listOf("5", "10", "15", "30"),
+                selectedOption = doubleTapSeekDuration,
+                descriptions = mapOf(
+                    "5" to "Jump 5 seconds forward or back",
+                    "10" to "Balanced default for most songs",
+                    "15" to "Skip further with each double tap",
+                    "30" to "Large jumps for long tracks"
+                ),
+                onOptionSelected = { selected ->
+                    scope.launch { settingsDataStore.setDoubleTapSeekDuration(selected) }
+                    showSeekDialog = false
+                },
+                onDismiss = { showSeekDialog = false }
+            )
+        }
+    }
+}
