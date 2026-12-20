@@ -1,6 +1,7 @@
 package com.kailashkhatiwada.kazo
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -20,10 +21,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -84,6 +91,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         PlayerController.init(this)
         requestNotificationPermission()
+        handleAppLink(intent)
 
         val biometricEnabled = runBlocking {
             runCatching { vm.settingsStore.settings.first().biometricLock }
@@ -114,6 +122,30 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAppLink(intent)
+    }
+
+    /** kazo://search?q=... , kazo://song?url=... and YouTube links. */
+    private fun handleAppLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        when {
+            data.scheme == "kazo" && data.host == "search" -> {
+                val q = data.getQueryParameter("q").orEmpty()
+                if (q.isNotBlank()) vm.searchFromLink(q)
+            }
+            data.scheme == "kazo" && data.host == "song" -> {
+                val url = data.getQueryParameter("url").orEmpty()
+                if (url.isNotBlank()) vm.playFromLink(url)
+            }
+            data.host?.contains("youtube") == true || data.host == "youtu.be" -> {
+                vm.playFromLink(data.toString())
             }
         }
     }
@@ -191,7 +223,8 @@ private fun KazoRoot(vm: AppViewModel) {
         Screen.Library, Screen.Liked, Screen.History, Screen.Downloads,
         Screen.LocalFiles, Screen.Playlists, is Screen.PlaylistDetail,
         Screen.Stats, Screen.AiFinder, Screen.Import -> 2
-        Screen.Settings, Screen.Credits, Screen.Equalizer, Screen.SignIn -> 3
+        Screen.Equalizer -> 3
+        Screen.Settings, Screen.Credits, Screen.SignIn -> 4
         else -> -1
     }
 
@@ -229,31 +262,67 @@ private fun KazoRoot(vm: AppViewModel) {
                     }
                 }
                 if (showMiniPlayer) MiniPlayer(vm)
+                // 5-tab bottom bar:
+                // Home / Search / Library / Audio / Settings
                 NavigationBar {
                     NavigationBarItem(
                         selected = selectedTab == 0,
                         onClick = { vm.goTab(Screen.Home) },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = "Home") },
+                        icon = {
+                            Icon(
+                                if (selectedTab == 0) Icons.Filled.Home
+                                else Icons.Outlined.Home,
+                                contentDescription = "Home",
+                            )
+                        },
                         label = { Text("Home") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 1,
                         onClick = { vm.goTab(Screen.Search) },
-                        icon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
+                        icon = {
+                            Icon(
+                                if (selectedTab == 1) Icons.Filled.Search
+                                else Icons.Outlined.Search,
+                                contentDescription = "Search",
+                            )
+                        },
                         label = { Text("Search") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 2,
                         onClick = { vm.goTab(Screen.Library) },
                         icon = {
-                            Icon(Icons.Filled.LibraryMusic, contentDescription = "Library")
+                            Icon(
+                                if (selectedTab == 2) Icons.Filled.LibraryMusic
+                                else Icons.Outlined.LibraryMusic,
+                                contentDescription = "Library",
+                            )
                         },
                         label = { Text("Library") },
                     )
                     NavigationBarItem(
                         selected = selectedTab == 3,
+                        onClick = { vm.goTab(Screen.Equalizer) },
+                        icon = {
+                            Icon(
+                                if (selectedTab == 3) Icons.Filled.GraphicEq
+                                else Icons.Outlined.GraphicEq,
+                                contentDescription = "Audio",
+                            )
+                        },
+                        label = { Text("Audio") },
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 4,
                         onClick = { vm.goTab(Screen.Settings) },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = "Settings") },
+                        icon = {
+                            Icon(
+                                if (selectedTab == 4) Icons.Filled.Settings
+                                else Icons.Outlined.Settings,
+                                contentDescription = "Settings",
+                            )
+                        },
                         label = { Text("Settings") },
                     )
                 }
