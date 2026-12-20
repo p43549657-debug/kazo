@@ -303,7 +303,7 @@ private fun HeroCarousel(onOpenRoute: (String) -> Unit) {
     LaunchedEffect(pagerState) {
         while (true) {
             delay(4500)
-            if (!pagerState.isScrollInProgress) {
+            if (heroPages.size > 1 && !pagerState.isScrollInProgress) {
                 val next = (pagerState.currentPage + 1) % heroPages.size
                 runCatching { pagerState.animateScrollToPage(next) }
             }
@@ -317,7 +317,7 @@ private fun HeroCarousel(onOpenRoute: (String) -> Unit) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
             pageSpacing = 12.dp
         ) { page ->
-            val hero = heroPages[page]
+            val hero = heroPages.getOrNull(page) ?: heroPages.first()
             val pageOffset = (
                 (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
                 ).absoluteValue
