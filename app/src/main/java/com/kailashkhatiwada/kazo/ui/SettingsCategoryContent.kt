@@ -274,7 +274,8 @@ internal fun SettingsCategoryDetailList(
                     onShowClearCacheDialog = onShowClearCacheDialog,
                     settingsDataStore = settingsDataStore,
                     scope = scope,
-                    context = context
+                    context = context,
+                    viewModel = viewModel
                 )
             }
 
