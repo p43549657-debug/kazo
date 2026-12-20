@@ -1,21 +1,10 @@
 package com.kailashkhatiwada.kazo.ui
 
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -25,44 +14,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.kailashkhatiwada.kazo.data.db.DownloadEntity
 import com.kailashkhatiwada.kazo.model.MusicItem
-import com.kailashkhatiwada.kazo.model.PlaybackMediaMode
 import com.kailashkhatiwada.kazo.model.PlaybackState
 import com.kailashkhatiwada.kazo.model.RepeatMode
 import com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient
-import com.kailashkhatiwada.kazo.ui.extras.KazoWave
 import com.kailashkhatiwada.kazo.ui.player.PlayerTransition
 import com.kailashkhatiwada.kazo.ui.player.easeOutCubic
-import com.kailashkhatiwada.kazo.ui.player.flyTitle
-import com.kailashkhatiwada.kazo.ui.playlist.rememberPlaylistDominantColor
-import com.kailashkhatiwada.kazo.ui.theme.Emerald500
-import com.kailashkhatiwada.kazo.utils.ShareUtils
-import com.kailashkhatiwada.kazo.utils.ThumbnailUtils
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
+import kotlinx.coroutines.delay
 
 /**
- * Kazo player controls (v2.3.3, clean default): centred title/artist,
- * default timeline slider, shuffle/prev/play/next/repeat, download, and one
- * quiet action row (Like / Lyrics / Queue / More). Everything else lives
- * in the More sheet so the playing screen breathes.
+ * Now Playing controls (v2.4 clean, Raazi-style layout with a Kazo touch):
+ * title left + heart right, artist below, slim timeline with elapsed/total,
+ * small quality line, shuffle/prev/big play/next/repeat, and a bottom row
+ * with only download (green check when downloaded) + queue. Subtle violet
+ * gradient play button is the Kazo signature; everything else is quiet.
  */
 @Composable
 internal fun PlayerControlsAndActionsSection(
@@ -84,10 +58,6 @@ internal fun PlayerControlsAndActionsSection(
 ) {
     val context = LocalContext.current
     val currentTrack = playbackState.currentTrack
-    val songAccentColor = rememberPlaylistDominantColor(
-        coverUrl = currentTrack?.thumbnailUrl.orEmpty(),
-        fallbackColor = MaterialTheme.colorScheme.primary
-    )
     val isPlaying = playbackState.isPlaying
     val isLiked = currentTrack?.let { t -> favoriteTracks.any { it.id == t.id } } == true
     val allDownloads by viewModel.dbAllDownloads.collectAsStateWithLifecycle()
@@ -95,12 +65,25 @@ internal fun PlayerControlsAndActionsSection(
         allDownloads.any { it.trackId == t.id && it.status == DownloadEntity.STATUS_COMPLETED }
     } == true
 
-    val titleRest = remember { floatArrayOf(Float.NaN, Float.NaN) }
-    fun updateTitleRest(coords: LayoutCoordinates) {
-        val card = transition?.cardCoordinates
-        if (card != null && card.isAttached && coords.isAttached) {
-            val local = card.localPositionOf(coords, Offset.Zero)
-            titleRest[0] = local.x; titleRest[1] = local.y
+    // Small quality line from the actual player audio format (AAC 128 kbps · 44.1 kHz)
+    var qualityText by remember(currentTrack?.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(currentTrack?.id, isPlaying) {
+        repeat(6) {
+            val format = runCatching { viewModel.getPlayer()?.audioFormat }.getOrNull()
+            if (format != null && format.sampleRate > 0) {
+                val codec = when {
+                    format.sampleMimeType?.contains("mp4a") == true -> "AAC"
+                    format.sampleMimeType?.contains("opus") == true -> "Opus"
+                    format.sampleMimeType?.contains("flac") == true -> "FLAC"
+                    format.sampleMimeType?.contains("mpeg") == true -> "MP3"
+                    else -> "Audio"
+                }
+                val kbps = if (format.bitrate > 0) " ${format.bitrate / 1000} kbps" else ""
+                val khz = String.format("%.1f kHz", format.sampleRate / 1000f)
+                qualityText = "$codec$kbps · $khz"
+                return@LaunchedEffect
+            }
+            delay(1200)
         }
     }
 
@@ -113,63 +96,44 @@ internal fun PlayerControlsAndActionsSection(
                     alpha = shown
                     translationY = 16.dp.toPx() * (1f - shown)
                 }
-            },
-        horizontalAlignment = Alignment.CenterHorizontally
+            }
     ) {
-        // --- Big centred typography + Kazo Wave signature ---
-        AnimatedContent(
-            targetState = currentTrack,
-            transitionSpec = {
-                (fadeIn(animationSpec = tween(300)) + slideInVertically { height -> height / 4 })
-                    .togetherWith(fadeOut(animationSpec = tween(300)) + slideOutVertically { height -> -height / 4 })
-            },
-            label = "SongInfoTransition"
-        ) { track ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onPlaced { if (it.isAttached) updateTitleRest(it) }
-                    .onGloballyPositioned { updateTitleRest(it) }
-                    .graphicsLayer {
-                        if (transition != null) {
-                            flyTitle(
-                                from = transition.origin?.title,
-                                playerOrigin = transition.origin?.player,
-                                restX = titleRest[0],
-                                restY = titleRest[1],
-                                progress = transition.expansion.value,
-                                cardTop = cardTop()
-                            )
-                        }
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+        // --- Title left + heart right, artist below ---
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = track?.title ?: "Not Playing",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.ExtraBold,
+                    text = currentTrack?.title ?: "Not Playing",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
                     color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 34.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = track?.artist ?: "Unknown Artist",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White.copy(alpha = 0.72f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = currentTrack?.artist ?: "Unknown Artist",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.65f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = { currentTrack?.let { viewModel.toggleFavorite(it) } }) {
+                Icon(
+                    imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = if (isLiked) "Liked" else "Like",
+                    tint = if (isLiked) Color(0xFFFF4D6D) else Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        // --- Default timeline slider ---
+        // --- Slim timeline with elapsed / total ---
         val sliderFraction = when {
             isDraggingSlider -> dragFraction
             duration > 0L -> (progress.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
@@ -179,7 +143,7 @@ internal fun PlayerControlsAndActionsSection(
             value = sliderFraction,
             onValueChange = onSliderChange,
             onValueChangeFinished = onSliderFinished,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(28.dp),
             colors = SliderDefaults.colors(
                 thumbColor = Color.White,
                 activeTrackColor = Color.White,
@@ -193,220 +157,122 @@ internal fun PlayerControlsAndActionsSection(
             Text(
                 text = formatPlayerTime(progress),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = 0.9f)
+                color = Color.White.copy(alpha = 0.85f)
             )
             Text(
-                text = "-${formatPlayerTime((duration - progress).coerceAtLeast(0L))}",
+                text = formatPlayerTime(duration),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.55f)
             )
         }
+        if (qualityText != null) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = qualityText!!,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.45f),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+        }
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        // --- Shuffle chip | floating glass transport pill | Repeat chip ---
+        // --- Shuffle / prev / big play-pause / next / repeat ---
+        val isTrackBusy = (playbackState.isLoading || playbackState.isBuffering) && !isPlaying
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            PlayerToggleChip(
-                icon = Icons.Default.Shuffle,
-                label = "Shuffle",
-                active = playbackState.isShuffleEnabled,
-                accent = songAccentColor,
-                onClick = { viewModel.toggleShuffle() }
-            )
-
-            val isTrackBusy = (playbackState.isLoading || playbackState.isBuffering) && !isPlaying
-            Row(
+            IconButton(onClick = { viewModel.toggleShuffle() }, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    Icons.Default.Shuffle,
+                    contentDescription = "Shuffle",
+                    tint = if (playbackState.isShuffleEnabled) Color(0xFFA78BFA)
+                    else Color.White.copy(alpha = 0.75f),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            IconButton(onClick = { viewModel.previous() }, modifier = Modifier.size(56.dp)) {
+                Icon(
+                    Icons.Default.SkipPrevious,
+                    contentDescription = "Previous",
+                    tint = Color.White,
+                    modifier = Modifier.size(38.dp)
+                )
+            }
+            Box(
                 modifier = Modifier
-                    .shadow(18.dp, RoundedCornerShape(999.dp), spotColor = songAccentColor.copy(alpha = 0.45f))
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color.White.copy(alpha = 0.10f))
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .size(72.dp)
+                    .shadow(16.dp, CircleShape, spotColor = Color(0xFF8B5CF6).copy(alpha = 0.55f))
+                    .clip(CircleShape)
+                    .background(KazoSignatureGradient)
+                    .clickable { if (isPlaying) viewModel.pause() else viewModel.resume() },
+                contentAlignment = Alignment.Center
             ) {
-                IconButton(onClick = { viewModel.previous() }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(34.dp))
-                }
-                Box(
-                    modifier = Modifier
-                        .size(68.dp)
-                        .shadow(16.dp, CircleShape, spotColor = songAccentColor.copy(alpha = 0.6f))
-                        .clip(CircleShape)
-                        .background(KazoSignatureGradient)
-                        .clickable { if (isPlaying) viewModel.pause() else viewModel.resume() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isTrackBusy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(26.dp),
-                            color = Color.White,
-                            strokeWidth = 2.5.dp
-                        )
-                    } else {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = "Play/Pause",
-                            tint = Color.White,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
-                }
-                IconButton(onClick = { viewModel.next() }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(34.dp))
+                if (isTrackBusy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = Color.White,
+                        strokeWidth = 2.5.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = "Play/Pause",
+                        tint = Color.White,
+                        modifier = Modifier.size(38.dp)
+                    )
                 }
             }
-
-            PlayerToggleChip(
-                icon = if (playbackState.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                label = when (playbackState.repeatMode) {
-                    RepeatMode.ONE -> "Repeat 1"
-                    RepeatMode.ALL -> "Repeat all"
-                    RepeatMode.OFF -> "Repeat"
-                },
-                active = playbackState.repeatMode != RepeatMode.OFF,
-                accent = songAccentColor,
-                onClick = { viewModel.toggleRepeat() }
-            )
+            IconButton(onClick = { viewModel.next() }, modifier = Modifier.size(56.dp)) {
+                Icon(
+                    Icons.Default.SkipNext,
+                    contentDescription = "Next",
+                    tint = Color.White,
+                    modifier = Modifier.size(38.dp)
+                )
+            }
+            IconButton(onClick = { viewModel.toggleRepeat() }, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    imageVector = if (playbackState.repeatMode == RepeatMode.ONE)
+                        Icons.Default.RepeatOne else Icons.Default.Repeat,
+                    contentDescription = "Repeat",
+                    tint = if (playbackState.repeatMode != RepeatMode.OFF) Color(0xFFA78BFA)
+                    else Color.White.copy(alpha = 0.75f),
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // --- Clean action row: Like / Lyrics / Queue / More only.
-        // Radio, Share, Speed, Sleep, EQ and Download live in More. ---
-        Spacer(modifier = Modifier.height(20.dp))
+        // --- Bottom row: download only (queue lives top-left) ---
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            PlayerActionChip(
-                icon = if (isDownloaded) Icons.Default.CheckCircle else Icons.Default.Download,
-                label = if (isDownloaded) "Saved" else "Download",
-                active = isDownloaded,
+            IconButton(
                 onClick = {
                     currentTrack?.let {
-                        viewModel.downloadTrack(it)
-                        Toast.makeText(context, "Downloading…", Toast.LENGTH_SHORT).show()
+                        if (!isDownloaded) {
+                            viewModel.downloadTrack(it)
+                            Toast.makeText(context, "Downloading…", Toast.LENGTH_SHORT).show()
+                        }
                     }
-                }
-            )
-            PlayerActionChip(
-                icon = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                label = if (isLiked) "Liked" else "Like",
-                active = isLiked,
-                activeColor = Color(0xFFFF4D6D),
-                onClick = { currentTrack?.let { viewModel.toggleFavorite(it) } }
-            )
-            PlayerActionChip(
-                icon = Icons.Default.Lyrics,
-                label = "Lyrics",
-                onClick = onShowLyrics
-            )
-            PlayerActionChip(
-                icon = Icons.Default.QueueMusic,
-                label = "Queue",
-                active = hasQueueOrRelated,
-                onClick = onShowQueueSheet
-            )
-            PlayerActionChip(
-                icon = Icons.Default.MoreHoriz,
-                label = "More",
-                onClick = onShowMore
-            )
+                },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = if (isDownloaded) Icons.Default.CheckCircle else Icons.Default.Download,
+                    contentDescription = if (isDownloaded) "Downloaded" else "Download",
+                    tint = if (isDownloaded) Color(0xFF22C55E) else Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(26.dp)
+                )
+            }
         }
-        Spacer(modifier = Modifier.height(20.dp))
-    }
-}
-
-@Composable
-private fun PlayerToggleChip(
-    icon: ImageVector,
-    label: String,
-    active: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .width(64.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .then(
-                if (active) Modifier.background(
-                    Brush.linearGradient(listOf(accent.copy(alpha = 0.85f), accent.copy(alpha = 0.45f)))
-                ) else Modifier.background(Color.White.copy(alpha = 0.08f))
-            )
-            .border(
-                1.dp,
-                if (active) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f),
-                RoundedCornerShape(20.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (active) Color.White else Color.White.copy(alpha = 0.75f),
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = if (active) Color.White else Color.White.copy(alpha = 0.6f),
-            maxLines = 1
-        )
-        Box(
-            modifier = Modifier
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(if (active) Color.White else Color.Transparent)
-        )
-    }
-}
-
-@Composable
-private fun PlayerActionChip(
-    icon: ImageVector,
-    label: String,
-    active: Boolean = false,
-    activeColor: Color = Color.White,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(Color.White.copy(alpha = if (active) 0.16f else 0.08f))
-            .border(
-                1.dp,
-                if (active) activeColor.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.12f),
-                RoundedCornerShape(999.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (active) activeColor else Color.White.copy(alpha = 0.88f),
-            modifier = Modifier.size(18.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
