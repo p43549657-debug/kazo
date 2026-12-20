@@ -1,8 +1,16 @@
-# Kazo v2.2.0 — feature status
+# Kazo v2.3.0 — feature status
 
 Fork-and-rebrand rebuild: every engine/screen from the upstream GPL-3.0
 codebase kept working, rebranded to Kazo (package
 com.kailashkhatiwada.kazo, developer Kailash Khatiwada), plus Kazo extras.
+
+## v2.3.0 unique UI overhaul
+- New tabs: Home / Discover / Create / Library / Profile (Settings, Downloads, EQ inside Profile/Library)
+- Magazine Home: hero carousel + feature grid (Artist Mix Maker, Kazo Wrapped, Stats, Smart Downloads) above song rails, mood orbs
+- Discover tab: mood radio, genre tiles, daily mixes, because-you-listened, stats teaser
+- Create tab: Artist Mix Maker, Playlist Wizard, AI Finder, Wrapped, Smart Downloads, Duplicate Cleaner, Spotify Import
+- Profile tab: account card, Wrapped banner, stats, downloads/cloud, EQ, settings, about
+- Now Playing redesigned: rotating vinyl disc, waveform seek bar, glass transport pill, action chips, next-up peek; floating pill mini player with disc thumbnail
 
 ## Kept from upstream (all engines)
 - Playback: tiered stream resolver (NewPipe, InnerTube clients, Piped,
