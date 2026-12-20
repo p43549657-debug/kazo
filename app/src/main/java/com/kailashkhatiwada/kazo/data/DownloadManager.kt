@@ -56,19 +56,24 @@ object DownloadManager {
                     setProgress(DownloadProgress(song.id, song.title, 100, done = true))
                     return@launch
                 }
-                val streamUrl = if (song.isLocal && song.localPath?.startsWith("http") == true) {
-                    song.localPath
+                val candidate = if (song.isLocal &&
+                    song.localPath?.startsWith("http") == true
+                ) {
+                    StreamCandidate(song.localPath, "", "Direct link", verified = true)
                 } else {
-                    ExtractorRepo.resolveAudioUrl(song, quality)
+                    ExtractorRepo.resolveCandidates(song, quality).first()
                 }
+                val streamUrl = candidate.url
                 val settings = SettingsStore(appContext).settings.first()
                 val cloudTree = settings.downloadFolderUri.takeIf { it.isNotBlank() }
+                // Send the User-Agent of the client that minted the URL;
+                // googlevideo rejects mismatched agents with HTTP 403.
                 val request = Request.Builder().url(streamUrl)
                     .header(
                         "User-Agent",
-                        "Mozilla/5.0 (Linux; Android 10; Infinix X657B) " +
-                            "AppleWebKit/537.36 (KHTML, like Gecko) " +
-                            "Chrome/120.0.6099.230 Mobile Safari/537.36",
+                        candidate.userAgent.ifBlank {
+                            InnerTubeResolver.userAgentForStreamUrl(streamUrl)
+                        },
                     )
                     .build()
                 var storedPath = ""
