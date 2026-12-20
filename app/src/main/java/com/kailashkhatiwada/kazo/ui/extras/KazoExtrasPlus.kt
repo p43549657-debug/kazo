@@ -250,13 +250,27 @@ object KazoSleepWake {
 }
 
 // ---------------------------------------------------------------------------
-// Lab additions section
+// Lab additions — emitted as separate LazyColumn items (one card per item).
+// Previously this was ONE mega-item Column composing every card at once,
+// which crashed while scrolling on budget phones. Never re-merge into a
+// single item, and never nest a scrollable inside these items.
 // ---------------------------------------------------------------------------
 
+class LabPlusState(context: Context) {
+    var privateSession by mutableStateOf(KazoPlusPrefs.privateSession(context))
+    var explicitFilter by mutableStateOf(KazoPlusPrefs.explicitFilter(context))
+    var discovery by mutableStateOf(KazoPlusPrefs.discoveryMode(context))
+    var highContrast by mutableStateOf(KazoPlusPrefs.highContrast(context))
+    var largeText by mutableStateOf(KazoPlusPrefs.largeText(context))
+    var speed by mutableStateOf(1.0f)
+    var status by mutableStateOf<String?>(null)
+    val outputName: String? = runCatching { connectedOutputName(context) }.getOrNull()
+}
+
 @OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun LabPlusSection(
+fun androidx.compose.foundation.lazy.LazyListScope.labPlusItems(
     viewModel: MusicPlayerViewModel,
+    state: LabPlusState,
     onOpenWrapped: () -> Unit,
     onOpenDailyMixes: () -> Unit,
     onOpenCarMode: () -> Unit,
@@ -264,44 +278,37 @@ fun LabPlusSection(
     onOpenSettings: () -> Unit,
     onNavigateToPlayer: () -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    // NOTE: do not collect playbackState here — it emits every second
-    // while playing and would recompose this whole section during scroll.
-    val favorites by viewModel.favoriteTracks.collectAsState()
-    val history by viewModel.playbackHistory.collectAsState()
-    var privateSession by remember { mutableStateOf(KazoPlusPrefs.privateSession(context)) }
-    var explicitFilter by remember { mutableStateOf(KazoPlusPrefs.explicitFilter(context)) }
-    var discovery by remember { mutableStateOf(KazoPlusPrefs.discoveryMode(context)) }
-    var highContrast by remember { mutableStateOf(KazoPlusPrefs.highContrast(context)) }
-    var largeText by remember { mutableStateOf(KazoPlusPrefs.largeText(context)) }
-    var speed by remember { mutableStateOf(1.0f) }
-    var status by remember { mutableStateOf<String?>(null) }
-    val outputName = remember { connectedOutputName(context) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    item(key = "lab_plus_wrapped") {
         PlusCard(
             Icons.Default.AutoAwesome, "Kazo Wrapped",
             "Your month and year in music, with a shareable card",
             onClick = onOpenWrapped
         )
+    }
+    item(key = "lab_plus_daily") {
         PlusCard(
             Icons.Default.GraphicEq, "AI Daily Mixes",
             "Mixes by time of day, mood and activity — made on your phone",
             onClick = onOpenDailyMixes
         )
+    }
+    item(key = "lab_plus_car") {
         PlusCard(
             Icons.Default.DirectionsCar, "Car Mode",
             "Big buttons, simple screen for driving",
             onClick = onOpenCarMode
         )
+    }
+    item(key = "lab_plus_radio") {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
         PlusCard(
             Icons.Default.RadioButtonUnchecked, "Similar-song Radio",
             "Start radio from the song that is playing now",
             onClick = {
                 val track = viewModel.playbackState.value.currentTrack
                 if (track == null) {
-                    status = "Play a song first."
+                    state.status = "Play a song first."
                 } else {
                     scope.launch {
                         val related = withContext(Dispatchers.IO) {
@@ -315,25 +322,29 @@ fun LabPlusSection(
                             )
                             onNavigateToPlayer()
                         } else {
-                            status = "No radio songs found for this track."
+                            state.status = "No radio songs found for this track."
                         }
                     }
                 }
             }
         )
+    }
+    item(key = "lab_plus_eq") {
         PlusCard(
             Icons.Default.Equalizer, "Smart EQ Presets",
-            outputName?.let { "Output: $it · genre presets inside" }
+            state.outputName?.let { "Output: $it · genre presets inside" }
                 ?: "Genre presets for bass, vocals, party and more",
             onClick = onOpenEqualizer
         )
+    }
+    item(key = "lab_plus_quality") {
         PlusCard(
             Icons.Default.HighQuality, "Quality, Lossless & Crossfade",
             "Streaming quality incl. FLAC mirrors, gapless is built in, crossfade in Settings",
             onClick = onOpenSettings
         )
-
-        // Playback speed
+    }
+    item(key = "lab_plus_speed_sleep") {
         Card(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp),
@@ -345,9 +356,9 @@ fun LabPlusSection(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { option ->
                         FilterChip(
-                            selected = speed == option,
+                            selected = state.speed == option,
                             onClick = {
-                                speed = option
+                                state.speed = option
                                 viewModel.setPlaybackSpeed(option)
                             },
                             label = { Text("${option}x") }
@@ -363,7 +374,7 @@ fun LabPlusSection(
                             selected = false,
                             onClick = {
                                 KazoSleepWake.startSleepFade(viewModel, minutes)
-                                status = "Sleep fade set for $minutes minutes."
+                                state.status = "Sleep fade set for $minutes minutes."
                             },
                             label = { Text("$minutes min") }
                         )
@@ -373,7 +384,7 @@ fun LabPlusSection(
                         onClick = {
                             KazoSleepWake.cancelSleep()
                             viewModel.setPlayerVolume(1f)
-                            status = "Sleep timer cancelled."
+                            state.status = "Sleep timer cancelled."
                         },
                         label = { Text("Cancel") }
                     )
@@ -392,7 +403,7 @@ fun LabPlusSection(
                             selected = false,
                             onClick = {
                                 KazoSleepWake.startWake(viewModel, hours, "in $hours h")
-                                status = "Wake-up mix set for $hours hours from now."
+                                state.status = "Wake-up mix set for $hours hours from now."
                             },
                             label = { Text("in $hours h") }
                         )
@@ -401,15 +412,16 @@ fun LabPlusSection(
                         selected = false,
                         onClick = {
                             KazoSleepWake.cancelWake()
-                            status = "Wake-up mix cancelled."
+                            state.status = "Wake-up mix cancelled."
                         },
                         label = { Text("Cancel") }
                     )
                 }
             }
         }
-
-        // Toggles
+    }
+    item(key = "lab_plus_toggles") {
+        val context = LocalContext.current
         Card(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp),
@@ -419,46 +431,49 @@ fun LabPlusSection(
                 ToggleRow(
                     "Private session",
                     "Songs you play won't be saved to history or stats",
-                    privateSession
+                    state.privateSession
                 ) {
-                    privateSession = it
+                    state.privateSession = it
                     KazoPlusPrefs.setPrivateSession(context, it)
                 }
                 ToggleRow(
                     "Hide explicit songs",
                     "Filters songs marked explicit in mixes and discovery",
-                    explicitFilter
+                    state.explicitFilter
                 ) {
-                    explicitFilter = it
+                    state.explicitFilter = it
                     KazoPlusPrefs.setExplicitFilter(context, it)
                 }
                 ToggleRow(
                     "Discovery mode",
                     "Mixes prefer songs you have never played",
-                    discovery
+                    state.discovery
                 ) {
-                    discovery = it
+                    state.discovery = it
                     KazoPlusPrefs.setDiscoveryMode(context, it)
                 }
                 ToggleRow(
                     "High contrast",
                     "Stronger colours and text contrast (restart Kazo to apply fully)",
-                    highContrast
+                    state.highContrast
                 ) {
-                    highContrast = it
+                    state.highContrast = it
                     KazoPlusPrefs.setHighContrast(context, it)
                 }
                 ToggleRow(
                     "Larger text",
                     "Bigger fonts across Kazo (restart Kazo to apply fully)",
-                    largeText
+                    state.largeText
                 ) {
-                    largeText = it
+                    state.largeText = it
                     KazoPlusPrefs.setLargeText(context, it)
                 }
             }
         }
-
+    }
+    item(key = "lab_plus_share_export") {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -467,7 +482,7 @@ fun LabPlusSection(
                 onClick = {
                     val track = viewModel.playbackState.value.currentTrack
                     if (track == null) {
-                        status = "Play a song first to share it."
+                        state.status = "Play a song first to share it."
                     } else {
                         shareText(
                             context,
@@ -519,7 +534,9 @@ fun LabPlusSection(
                 Text("Export data")
             }
         }
-        status?.let {
+    }
+    item(key = "lab_plus_status") {
+        state.status?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.bodySmall,
@@ -527,6 +544,10 @@ fun LabPlusSection(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
+    }
+    item(key = "lab_plus_tip") {
+        val favorites by viewModel.favoriteTracks.collectAsState()
+        val history by viewModel.playbackHistory.collectAsState()
         if (favorites.isEmpty() && history.isEmpty()) {
             Text(
                 "Tip: like and play songs so Wrapped, mixes and radio learn your taste.",
