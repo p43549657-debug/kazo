@@ -68,7 +68,13 @@
                 <data android:scheme="kazo" android:host="lastfm-callback" />
             </intent-filter>
         </activity>
-        
+
+        <activity
+            android:name=".CrashActivity"
+            android:exported="false"
+            android:label="Kazo error"
+            android:theme="@style/Theme.Kazo" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
