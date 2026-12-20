@@ -53,6 +53,8 @@ internal fun MusicPlayerViewModel.playMusicImpl(musicItem: MusicItem) {
 }
 
 internal fun MusicPlayerViewModel.addToHistoryInternal(musicItem: MusicItem) {
+    // Private session: do not record history/stats.
+    if (com.kailashkhatiwada.kazo.ui.extras.KazoPlusPrefs.privateSession(app)) return
     _keepListening.value = (listOf(musicItem) + _keepListening.value.filter { it.id != musicItem.id }).take(30)
     rebuildHomeFeedState()
     viewModelScope.launch {
