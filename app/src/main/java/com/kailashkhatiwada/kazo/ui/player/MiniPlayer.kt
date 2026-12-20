@@ -206,11 +206,13 @@ fun MiniPlayer(
                                 } else 1f
                             }
                     ) {
-                        KazoMiniDisc(
-                            thumbnailUrl = track.thumbnailUrl,
-                            title = track.title,
-                            isPlaying = isPlaying,
-                            size = artworkSize
+                        coil.compose.AsyncImage(
+                            model = track.thumbnailUrl,
+                            contentDescription = track.title,
+                            modifier = Modifier
+                                .size(artworkSize)
+                                .clip(RoundedCornerShape(10.dp)),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
                         )
                     }
 
