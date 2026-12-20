@@ -97,6 +97,8 @@ internal fun MainNavHost(
                         launchSingleTop = true
                     }
                 },
+                onOpenArtistMix = { navController.navigate("artist_mix") },
+                onOpenKazoLab = { navController.navigate("kazo_lab") },
                 contentBottomPadding = contentBottomPadding,
                 lazyListState = homeLazyListState
             )
@@ -224,6 +226,82 @@ internal fun MainNavHost(
                         popUpTo("library")
                     }
                 }
+            )
+        }
+        composable("kazo_lab") {
+            com.kailashkhatiwada.kazo.ui.extras.KazoLabScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onOpenArtistMix = { navController.navigate("artist_mix") },
+                onOpenStats = { navController.navigate("listening_stats") },
+                onOpenDiscover = { navController.navigate("discover") },
+                onOpenSmartDownloads = { navController.navigate("smart_downloads") },
+                onOpenDuplicates = { navController.navigate("duplicate_cleaner") },
+                onNavigateToPlayer = openPlayerSheet,
+                onOpenWrapped = { navController.navigate("kazo_wrapped") },
+                onOpenDailyMixes = { navController.navigate("daily_mixes") },
+                onOpenCarMode = { navController.navigate("car_mode") },
+                onOpenEqualizer = { navController.navigate("equalizer") },
+                onOpenSettings = { navController.navigate("settings") }
+            )
+        }
+        composable("artist_mix") {
+            com.kailashkhatiwada.kazo.ui.extras.ArtistMixMakerScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToPlayer = openPlayerSheet,
+                onCreated = { id ->
+                    navController.navigate("playlist/${Uri.encode(cleanPlaylistId(id))}") {
+                        popUpTo("artist_mix") { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable("listening_stats") {
+            com.kailashkhatiwada.kazo.ui.extras.ListeningStatsScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToPlayer = openPlayerSheet
+            )
+        }
+        composable("discover") {
+            com.kailashkhatiwada.kazo.ui.extras.DiscoverScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToPlayer = openPlayerSheet,
+                onNavigateToPlaylist = { id -> navController.navigateToPlaylist(id) }
+            )
+        }
+        composable("smart_downloads") {
+            com.kailashkhatiwada.kazo.ui.extras.SmartDownloadsScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("duplicate_cleaner") {
+            com.kailashkhatiwada.kazo.ui.extras.DuplicateCleanerScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        }
+        composable("kazo_wrapped") {
+            com.kailashkhatiwada.kazo.ui.extras.WrappedScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToPlayer = openPlayerSheet
+            )
+        }
+        composable("daily_mixes") {
+            com.kailashkhatiwada.kazo.ui.extras.DailyMixesScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToPlayer = openPlayerSheet
+            )
+        }
+        composable("car_mode") {
+            com.kailashkhatiwada.kazo.ui.extras.CarModeScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
             )
         }
         composable("playlist_maker") {
