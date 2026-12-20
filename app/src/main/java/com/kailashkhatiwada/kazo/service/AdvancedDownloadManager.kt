@@ -1,9 +1,7 @@
 package com.kailashkhatiwada.kazo.service
 
 import android.content.Context
-import android.net.Uri
 import android.os.Environment
-import android.provider.DocumentsContract
 import android.util.Log
 import com.kailashkhatiwada.kazo.data.db.DownloadEntity
 import com.kailashkhatiwada.kazo.data.db.MusicDao
@@ -216,60 +214,39 @@ class AdvancedDownloadManager(
     }
 
     private suspend fun copyToCloudFolder(file: File) {
-        // Reliable cloud copy: skip if same name+size already in the folder,
-        // verify bytes written, retry once. Local copy always kept.
-        repeat(2) { attempt ->
-            val done = runCatching {
-                val settings = com.kailashkhatiwada.kazo.data.local.SettingsDataStore(context)
-                val treeUri = settings.cloudDownloadFolderUri.first()?.let { Uri.parse(it) }
-                    ?: return@runCatching true
-                val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
-                val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId)
-                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
-                var alreadyThere = false
-                context.contentResolver.query(
-                    childrenUri,
-                    arrayOf(
-                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        DocumentsContract.Document.COLUMN_SIZE
-                    ),
-                    null, null, null
-                )?.use { cursor ->
-                    while (cursor.moveToNext()) {
-                        val name = cursor.getString(0)
-                        val size = if (cursor.isNull(1)) -1L else cursor.getLong(1)
-                        if (name == file.name && size == file.length()) {
-                            alreadyThere = true
-                            break
-                        }
-                    }
-                }
-                if (alreadyThere) {
-                    Log.d(TAG, "Cloud copy skipped (already in folder): ${file.name}")
-                    return@runCatching true
-                }
-                val mime = when (file.extension.lowercase()) {
-                    "m4a" -> "audio/mp4"
-                    "mp3" -> "audio/mpeg"
-                    "opus", "ogg" -> "audio/ogg"
-                    "flac" -> "audio/flac"
-                    "webm" -> "audio/webm"
-                    else -> "audio/*"
-                }
-                val docUri = DocumentsContract.createDocument(
-                    context.contentResolver, parentDocUri, mime, file.name
-                ) ?: return@runCatching false
-                var written = 0L
-                context.contentResolver.openOutputStream(docUri)?.use { out ->
-                    file.inputStream().use { input -> written = input.copyTo(out) }
-                }
-                val ok = written == file.length()
-                Log.d(TAG, "Copied download to cloud folder: ${file.name} ($written bytes, ok=$ok)")
-                ok
-            }.onFailure { Log.w(TAG, "Cloud copy attempt ${attempt + 1} failed (local kept)", it) }
-                .getOrDefault(false)
-            if (done) return
-        }
+        // Reliable cloud copy (verify + retry in CloudDownloads).
+        // Local copy always kept; cloud is the max storage.
+        CloudDownloads.ensureCloudCopy(context, file)
+    }
+
+    /**
+     * Free phone space for one song: only after its cloud copy is verified.
+     * The download record then points at the cloud document, so the song
+     * still plays in the app straight from the cloud folder.
+     */
+    suspend fun freePhoneSpace(trackId: String): Boolean {
+        val download = musicDao.getDownloadByTrackId(trackId) ?: return false
+        val path = download.filePath ?: return false
+        if (path.startsWith("content://")) return true // already cloud-only
+        val file = File(path)
+        if (!file.exists()) return false
+        val cloudUri = CloudDownloads.ensureCloudCopy(context, file) ?: return false
+        if (!file.delete()) return false
+        musicDao.updateDownloadStatus(
+            trackId = trackId,
+            status = DownloadEntity.STATUS_COMPLETED,
+            filePath = cloudUri,
+            completedAt = download.completedAt ?: System.currentTimeMillis()
+        )
+        musicDao.updateTrackLocalPath(trackId, cloudUri)
+        Log.d(TAG, "Freed phone space, cloud-only now: ${download.title}")
+        return true
+    }
+
+    /** Free phone space for every downloaded song with a verified cloud copy. */
+    suspend fun freeAllPhoneSpace(): Int {
+        val completed = musicDao.getCompletedDownloads().first()
+        return completed.count { freePhoneSpace(it.trackId) }
     }
 
     fun downloadPlaylist(tracks: List<MusicItem>) {
@@ -332,7 +309,7 @@ class AdvancedDownloadManager(
         val download = musicDao.getDownloadByTrackId(trackId) ?: return false
         return download.status == DownloadEntity.STATUS_COMPLETED &&
                 download.filePath != null &&
-                File(download.filePath).exists()
+                (download.filePath.startsWith("content://") || File(download.filePath).exists())
     }
 
     fun getDownloadState(trackId: String): DownloadEntity? = musicDao.getDownloadByTrackId(trackId)
