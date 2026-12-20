@@ -127,11 +127,10 @@ fun MiniPlayer(
         val supportingText = track.artist.ifBlank { statusText }.ifBlank { "Playing now" }
 
         val cardInteractionSource = remember { MutableInteractionSource() }
-        val miniPlayerShape = if (isDocked) {
-            RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
-        } else {
-            RoundedCornerShape(16.dp)
-        }
+        // Kazo signature mini-player: asymmetric rounded card, floating.
+        val miniPlayerShape = RoundedCornerShape(
+            topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 8.dp
+        )
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -190,7 +189,7 @@ fun MiniPlayer(
                                     1f - transition.stage(0.01f, 0.04f)
                                 } else 1f
                             },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 4.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         AsyncImage(
@@ -245,6 +244,13 @@ fun MiniPlayer(
 
                         Spacer(modifier = Modifier.height(3.dp))
 
+                        if (isPlaying) {
+                            com.kailashkhatiwada.kazo.ui.extras.KazoWave(
+                                modifier = Modifier.width(46.dp).height(10.dp),
+                                barCount = 13
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                        }
                         Text(
                             text = supportingText,
                             style = MaterialTheme.typography.bodySmall,
@@ -282,7 +288,7 @@ fun MiniPlayer(
                             modifier = Modifier
                                 .size(playButtonSize)
                                 .background(
-                                    color = MaterialTheme.colorScheme.primary,
+                                    brush = com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient,
                                     shape = CircleShape
                                 )
                         ) {
