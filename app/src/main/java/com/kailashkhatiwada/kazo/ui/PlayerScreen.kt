@@ -199,7 +199,7 @@ fun PlayerScreen(
                             )
                         )
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         PlayerArtworkOrVideoSection(
                             viewModel = viewModel,
@@ -209,7 +209,7 @@ fun PlayerScreen(
                             cardTop = cardTop
                         )
 
-                        Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         PlayerControlsAndActionsSection(
                             viewModel = viewModel,
@@ -235,6 +235,10 @@ fun PlayerScreen(
                             hasQueueOrRelated = playbackState.playlist.isNotEmpty() || playNextItems.isNotEmpty(),
                             onShowQueueSheet = { showPlayNextSheet = true },
                             onShowSleepTimer = { showSleepTimer = true },
+                            onOpenEqualizer = {
+                                onCollapse()
+                                navController.navigate("equalizer")
+                            },
                             transition = transition,
                             cardTop = cardTop
                         )
@@ -402,7 +406,8 @@ internal fun PlayerAboutArtistCard(
             .fillMaxWidth()
             .clickable { onNavigateToArtist("artist/${Uri.encode(normalizedArtistId)}?name=${Uri.encode(artistName)}") },
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.07f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.10f))
     ) {
         Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
