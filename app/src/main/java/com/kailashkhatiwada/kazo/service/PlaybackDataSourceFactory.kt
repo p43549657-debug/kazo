@@ -30,6 +30,10 @@ internal fun MusicPlaybackService.createMediaItem(musicItem: MusicItem): MediaIt
     }
 
     val sourceUri = when {
+        // Cloud-folder song: play straight from the SAF document URI.
+        musicItem.localPath != null && musicItem.localPath.startsWith("content://") -> {
+            musicItem.localPath
+        }
         musicItem.localPath != null && File(musicItem.localPath).exists() -> {
             Uri.fromFile(File(musicItem.localPath)).toString()
         }
@@ -77,7 +81,7 @@ internal fun MusicPlaybackService.preloadAdjacentTracks(centerIndex: Int) {
         .distinct()
         .forEach { index ->
             val track = currentPlaylist.getOrNull(index) ?: return@forEach
-            if (track.localPath != null && File(track.localPath).exists()) return@forEach
+            if (track.localPath != null && (track.localPath.startsWith("content://") || File(track.localPath).exists())) return@forEach
             val sourceId = track.videoUrl.ifBlank { track.id }
             if (sourceId.isBlank()) return@forEach
             StreamResolver.preloadStream(
