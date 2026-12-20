@@ -1,1 +1,245 @@
-cGFja2FnZSBjb20ua2FpbGFzaGtoYXRpd2FkYS5rYXpvLnVpCgppbXBvcnQgYW5kcm9pZC5uZXQuVXJpCmltcG9ydCBhbmRyb2lkeC5jb21wb3NlLmFuaW1hdGlvbi5jb3JlLkZhc3RPdXRTbG93SW5FYXNpbmcKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLmNvcmUudHdlZW4KaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuYW5pbWF0aW9uLmZhZGVJbgppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uZmFkZU91dAppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uc2xpZGVJbkhvcml6b250YWxseQppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5hbmltYXRpb24uc2xpZGVPdXRIb3Jpem9udGFsbHkKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQuZmlsbE1heFNpemUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXlvdXQucGFkZGluZwppbXBvcnQgYW5kcm9pZHguY29tcG9zZS5ydW50aW1lLkNvbXBvc2FibGUKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkuTW9kaWZpZXIKaW1wb3J0IGFuZHJvaWR4LmNvbXBvc2UudWkudW5pdC5EcAppbXBvcnQgYW5kcm9pZHgubmF2aWdhdGlvbi5OYXZHcmFwaC5Db21wYW5pb24uZmluZFN0YXJ0RGVzdGluYXRpb24KaW1wb3J0IGFuZHJvaWR4Lm5hdmlnYXRpb24uTmF2SG9zdENvbnRyb2xsZXIKaW1wb3J0IGFuZHJvaWR4Lm5hdmlnYXRpb24uTmF2VHlwZQppbXBvcnQgYW5kcm9pZHgubmF2aWdhdGlvbi5jb21wb3NlLk5hdkhvc3QKaW1wb3J0IGFuZHJvaWR4Lm5hdmlnYXRpb24uY29tcG9zZS5jb21wb3NhYmxlCmltcG9ydCBhbmRyb2lkeC5uYXZpZ2F0aW9uLm5hdkFyZ3VtZW50CmltcG9ydCBjb20ua2FpbGFzaGtoYXRpd2FkYS5rYXpvLnVpLmRvd25sb2Fkcy5Eb3dubG9hZHNTY3JlZW4KaW1wb3J0IGNvbS5rYWlsYXNoa2hhdGl3YWRhLmthem8udWkuaG9tZS5Ib21lU2NyZWVuCmltcG9ydCBjb20ua2FpbGFzaGtoYXRpd2FkYS5rYXpvLnVpLmxpYnJhcnkuTGlicmFyeVNjcmVlbgppbXBvcnQgY29tLmthaWxhc2hraGF0aXdhZGEua2F6by51aS5yaW5ndG9uZS5SaW5ndG9uZVRyaW1tZXJTY3JlZW4KaW1wb3J0IGNvbS5rYWlsYXNoa2hhdGl3YWRhLmthem8udmlld21vZGVsLk11c2ljUGxheWVyVmlld01vZGVsCgpAQ29tcG9zYWJsZQppbnRlcm5hbCBmdW4gTWFpbk5hdkhvc3QoCiAgICBuYXZDb250cm9sbGVyOiBOYXZIb3N0Q29udHJvbGxlciwKICAgIHZpZXdNb2RlbDogTXVzaWNQbGF5ZXJWaWV3TW9kZWwsCiAgICBvcGVuUGxheWVyU2hlZXQ6ICgpIC0+IFVuaXQsCiAgICBjb250ZW50Qm90dG9tUGFkZGluZzogRHAsCiAgICBtb2RpZmllcjogTW9kaWZpZXIgPSBNb2RpZmllcgopIHsKICAgIHZhbCBob21lTGF6eUxpc3RTdGF0ZSA9IGFuZHJvaWR4LmNvbXBvc2UuZm91bmRhdGlvbi5sYXp5LnJlbWVtYmVyTGF6eUxpc3RTdGF0ZSgpCgogICAgTmF2SG9zdCgKICAgICAgICBuYXZDb250cm9sbGVyID0gbmF2Q29udHJvbGxlciwKICAgICAgICBzdGFydERlc3RpbmF0aW9uID0gImhvbWUiLAogICAgICAgIG1vZGlmaWVyID0gbW9kaWZpZXIKICAgICAgICAgICAgLmZpbGxNYXhTaXplKCkKICAgICAgICAgICAgLnBhZGRpbmcoYm90dG9tID0gY29udGVudEJvdHRvbVBhZGRpbmcpLAogICAgICAgIGVudGVyVHJhbnNpdGlvbiA9IHsKICAgICAgICAgICAgaWYgKGluaXRpYWxTdGF0ZS5kZXN0aW5hdGlvbi5pc1RvcExldmVsRGVzdGluYXRpb24oKSAmJiB0YXJnZXRTdGF0ZS5kZXN0aW5hdGlvbi5pc1RvcExldmVsRGVzdGluYXRpb24oKSkgewogICAgICAgICAgICAgICAgZmFkZUluKHR3ZWVuKDE1MCkpCiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBzbGlkZUluSG9yaXpvbnRhbGx5KAogICAgICAgICAgICAgICAgICAgIGluaXRpYWxPZmZzZXRYID0geyAoaXQgKiAwLjA4ZikudG9JbnQoKSB9LAogICAgICAgICAgICAgICAgICAgIGFuaW1hdGlvblNwZWMgPSB0d2VlbigyNTAsIGVhc2luZyA9IEZhc3RPdXRTbG93SW5FYXNpbmcpCiAgICAgICAgICAgICAgICApICsgZmFkZUluKHR3ZWVuKDI1MCkpCiAgICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIGV4aXRUcmFuc2l0aW9uID0gewogICAgICAgICAgICBpZiAoaW5pdGlhbFN0YXRlLmRlc3RpbmF0aW9uLmlzVG9wTGV2ZWxEZXN0aW5hdGlvbigpICYmIHRhcmdldFN0YXRlLmRlc3RpbmF0aW9uLmlzVG9wTGV2ZWxEZXN0aW5hdGlvbigpKSB7CiAgICAgICAgICAgICAgICBmYWRlT3V0KHR3ZWVuKDE1MCkpCiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBzbGlkZU91dEhvcml6b250YWxseSgKICAgICAgICAgICAgICAgICAgICB0YXJnZXRPZmZzZXRYID0geyAtKGl0ICogMC4wOGYpLnRvSW50KCkgfSwKICAgICAgICAgICAgICAgICAgICBhbmltYXRpb25TcGVjID0gdHdlZW4oMjUwLCBlYXNpbmcgPSBGYXN0T3V0U2xvd0luRWFzaW5nKQogICAgICAgICAgICAgICAgKSArIGZhZGVPdXQodHdlZW4oMjUwKSkKICAgICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgcG9wRW50ZXJUcmFuc2l0aW9uID0gewogICAgICAgICAgICBpZiAoaW5pdGlhbFN0YXRlLmRlc3RpbmF0aW9uLmlzVG9wTGV2ZWxEZXN0aW5hdGlvbigpICYmIHRhcmdldFN0YXRlLmRlc3RpbmF0aW9uLmlzVG9wTGV2ZWxEZXN0aW5hdGlvbigpKSB7CiAgICAgICAgICAgICAgICBmYWRlSW4odHdlZW4oMTUwKSkKICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgIHNsaWRlSW5Ib3Jpem9udGFsbHkoCiAgICAgICAgICAgICAgICAgICAgaW5pdGlhbE9mZnNldFggPSB7IC0oaXQgKiAwLjA4ZikudG9JbnQoKSB9LAogICAgICAgICAgICAgICAgICAgIGFuaW1hdGlvblNwZWMgPSB0d2VlbigyNTAsIGVhc2luZyA9IEZhc3RPdXRTbG93SW5FYXNpbmcpCiAgICAgICAgICAgICAgICApICsgZmFkZUluKHR3ZWVuKDI1MCkpCiAgICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHBvcEV4aXRUcmFuc2l0aW9uID0gewogICAgICAgICAgICBpZiAoaW5pdGlhbFN0YXRlLmRlc3RpbmF0aW9uLmlzVG9wTGV2ZWxEZXN0aW5hdGlvbigpICYmIHRhcmdldFN0YXRlLmRlc3RpbmF0aW9uLmlzVG9wTGV2ZWxEZXN0aW5hdGlvbigpKSB7CiAgICAgICAgICAgICAgICBmYWRlT3V0KHR3ZWVuKDE1MCkpCiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBzbGlkZU91dEhvcml6b250YWxseSgKICAgICAgICAgICAgICAgICAgICB0YXJnZXRPZmZzZXRYID0geyAoaXQgKiAwLjA4ZikudG9JbnQoKSB9LAogICAgICAgICAgICAgICAgICAgIGFuaW1hdGlvblNwZWMgPSB0d2VlbigyNTAsIGVhc2luZyA9IEZhc3RPdXRTbG93SW5FYXNpbmcpCiAgICAgICAgICAgICAgICApICsgZmFkZU91dCh0d2VlbigyNTApKQogICAgICAgICAgICB9CiAgICAgICAgfQogICAgKSB7CiAgICAgICAgY29tcG9zYWJsZSgiaG9tZSIpIHsKICAgICAgICAgICAgSG9tZVNjcmVlbigKICAgICAgICAgICAgICAgIHZpZXdNb2RlbCA9IHZpZXdNb2RlbCwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb1BsYXllciA9IG9wZW5QbGF5ZXJTaGVldCwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb1BsYXlsaXN0ID0geyBpZCAtPgogICAgICAgICAgICAgICAgICAgIG5hdkNvbnRyb2xsZXIubmF2aWdhdGVUb1BsYXlsaXN0KGlkKQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb0FydGlzdCA9IHsgYXJ0aXN0SWQsIGFydGlzdE5hbWUgLT4KICAgICAgICAgICAgICAgICAgICBuYXZDb250cm9sbGVyLm5hdmlnYXRlKCJhcnRpc3QvJGFydGlzdElkP25hbWU9JHtVcmkuZW5jb2RlKGFydGlzdE5hbWUpfSIpCiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvU2VhcmNoID0gewogICAgICAgICAgICAgICAgICAgIG5hdkNvbnRyb2xsZXIubmF2aWdhdGUoInNlYXJjaCIpIHsKICAgICAgICAgICAgICAgICAgICAgICAgcG9wVXBUbyhuYXZDb250cm9sbGVyLmdyYXBoLmZpbmRTdGFydERlc3RpbmF0aW9uKCkuaWQpCiAgICAgICAgICAgICAgICAgICAgICAgIGxhdW5jaFNpbmdsZVRvcCA9IHRydWUKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgY29udGVudEJvdHRvbVBhZGRpbmcgPSBjb250ZW50Qm90dG9tUGFkZGluZywKICAgICAgICAgICAgICAgIGxhenlMaXN0U3RhdGUgPSBob21lTGF6eUxpc3RTdGF0ZQogICAgICAgICAgICApCiAgICAgICAgfQogICAgICAgIGNvbXBvc2FibGUoCiAgICAgICAgICAgIHJvdXRlID0gInNlYXJjaD9xdWVyeT17cXVlcnl9IiwKICAgICAgICAgICAgYXJndW1lbnRzID0gbGlzdE9mKAogICAgICAgICAgICAgICAgbmF2QXJndW1lbnQoInF1ZXJ5IikgewogICAgICAgICAgICAgICAgICAgIHR5cGUgPSBOYXZUeXBlLlN0cmluZ1R5cGUKICAgICAgICAgICAgICAgICAgICBudWxsYWJsZSA9IHRydWUKICAgICAgICAgICAgICAgICAgICBkZWZhdWx0VmFsdWUgPSBudWxsCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICkKICAgICAgICApIHsgYmFja1N0YWNrRW50cnkgLT4KICAgICAgICAgICAgU2VhcmNoU2NyZWVuKAogICAgICAgICAgICAgICAgcGxheWVyVmlld01vZGVsID0gdmlld01vZGVsLAogICAgICAgICAgICAgICAgaW5pdGlhbFF1ZXJ5ID0gYmFja1N0YWNrRW50cnkuYXJndW1lbnRzPy5nZXRTdHJpbmcoInF1ZXJ5IiksCiAgICAgICAgICAgICAgICBvbk5hdmlnYXRlVG9QbGF5ZXIgPSBvcGVuUGxheWVyU2hlZXQsCiAgICAgICAgICAgICAgICBvbk5hdmlnYXRlVG9BcnRpc3QgPSB7IGFydGlzdElkLCBhcnRpc3ROYW1lIC0+CiAgICAgICAgICAgICAgICAgICAgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZSgiYXJ0aXN0LyRhcnRpc3RJZD9uYW1lPSR7VXJpLmVuY29kZShhcnRpc3ROYW1lKX0iKQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb1BsYXlsaXN0ID0geyBpZCAtPgogICAgICAgICAgICAgICAgICAgIG5hdkNvbnRyb2xsZXIubmF2aWdhdGVUb1BsYXlsaXN0KGlkKQogICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgIG9uT3BlblNldHRpbmdzID0gewogICAgICAgICAgICAgICAgICAgIG5hdkNvbnRyb2xsZXIubmF2aWdhdGUoInNldHRpbmdzP2NhdGVnb3J5PUFJX0dFTUlOSSIpCiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgb25PcGVuR3VpZGUgPSB7CiAgICAgICAgICAgICAgICAgICAgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZSgiZ2VtaW5pX2d1aWRlIikKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgKQogICAgICAgIH0KICAgICAgICBjb21wb3NhYmxlKCJsaWJyYXJ5IikgewogICAgICAgICAgICBMaWJyYXJ5U2NyZWVuKAogICAgICAgICAgICAgICAgdmlld01vZGVsID0gdmlld01vZGVsLAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvUGxheWVyID0gb3BlblBsYXllclNoZWV0LAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvUGxheWxpc3QgPSB7IGlkIC0+CiAgICAgICAgICAgICAgICAgICAgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZVRvUGxheWxpc3QoaWQpCiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvQXJ0aXN0ID0geyBhcnRpc3RJZCwgYXJ0aXN0TmFtZSAtPgogICAgICAgICAgICAgICAgICAgIG5hdkNvbnRyb2xsZXIubmF2aWdhdGUoImFydGlzdC8kYXJ0aXN0SWQ/bmFtZT0ke1VyaS5lbmNvZGUoYXJ0aXN0TmFtZSl9IikKICAgICAgICAgICAgICAgIH0sCiAgICAgICAgICAgICAgICBvbk5hdmlnYXRlVG9TZXR0aW5ncyA9IHsKICAgICAgICAgICAgICAgICAgICBuYXZDb250cm9sbGVyLm5hdmlnYXRlKCJzZXR0aW5ncyIpIHsKICAgICAgICAgICAgICAgICAgICAgICAgcG9wVXBUbyhuYXZDb250cm9sbGVyLmdyYXBoLmZpbmRTdGFydERlc3RpbmF0aW9uKCkuaWQpCiAgICAgICAgICAgICAgICAgICAgICAgIGxhdW5jaFNpbmdsZVRvcCA9IHRydWUKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvU3BvdGlmeUltcG9ydCA9IHsgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZSgic3BvdGlmeV9pbXBvcnQiKSB9LAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvWW91VHViZUxvZ2luID0geyBuYXZDb250cm9sbGVyLm5hdmlnYXRlKCJ5b3V0dWJlX2xvZ2luIikgfSwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb1BsYXlsaXN0TWFrZXIgPSB7IG5hdkNvbnRyb2xsZXIubmF2aWdhdGUoInBsYXlsaXN0X21ha2VyIikgfQogICAgICAgICAgICApCiAgICAgICAgfQogICAgICAgIGNvbXBvc2FibGUoCiAgICAgICAgICAgIHJvdXRlID0gInNldHRpbmdzP2NhdGVnb3J5PXtjYXRlZ29yeX0iLAogICAgICAgICAgICBhcmd1bWVudHMgPSBsaXN0T2YoCiAgICAgICAgICAgICAgICBuYXZBcmd1bWVudCgiY2F0ZWdvcnkiKSB7CiAgICAgICAgICAgICAgICAgICAgdHlwZSA9IE5hdlR5cGUuU3RyaW5nVHlwZQogICAgICAgICAgICAgICAgICAgIG51bGxhYmxlID0gdHJ1ZQogICAgICAgICAgICAgICAgICAgIGRlZmF1bHRWYWx1ZSA9IG51bGwKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgKQogICAgICAgICkgeyBiYWNrU3RhY2tFbnRyeSAtPgogICAgICAgICAgICBTZXR0aW5nc1NjcmVlbigKICAgICAgICAgICAgICAgIHZpZXdNb2RlbCA9IHZpZXdNb2RlbCwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb1lvdVR1YmVMb2dpbiA9IHsgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZSgieW91dHViZV9sb2dpbiIpIH0sCiAgICAgICAgICAgICAgICBvbk5hdmlnYXRlVG9HZW1pbmlHdWlkZSA9IHsgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZSgiZ2VtaW5pX2d1aWRlIikgfSwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb0VxdWFsaXplciA9IHsgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZSgiZXF1YWxpemVyIikgfSwKICAgICAgICAgICAgICAgIGluaXRpYWxDYXRlZ29yeSA9IGJhY2tTdGFja0VudHJ5LmFyZ3VtZW50cz8uZ2V0U3RyaW5nKCJjYXRlZ29yeSIpCiAgICAgICAgICAgICkKICAgICAgICB9CiAgICAgICAgY29tcG9zYWJsZSgiZ2VtaW5pX2d1aWRlIikgewogICAgICAgICAgICBjb20ua2FpbGFzaGtoYXRpd2FkYS5rYXpvLnVpLmFpLkdlbWluaUtleUd1aWRlU2NyZWVuKAogICAgICAgICAgICAgICAgb25DbG9zZSA9IHsgbmF2Q29udHJvbGxlci5wb3BCYWNrU3RhY2soKSB9CiAgICAgICAgICAgICkKICAgICAgICB9CiAgICAgICAgY29tcG9zYWJsZSgieW91dHViZV9sb2dpbiIpIHsKICAgICAgICAgICAgWW91VHViZUxvZ2luU2NyZWVuKAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZUJhY2sgPSB7IG5hdkNvbnRyb2xsZXIucG9wQmFja1N0YWNrKCkgfQogICAgICAgICAgICApCiAgICAgICAgfQogICAgICAgIGNvbXBvc2FibGUoImVxdWFsaXplciIpIHsKICAgICAgICAgICAgRW5oYW5jZWRFcXVhbGl6ZXJTY3JlZW4odmlld01vZGVsID0gdmlld01vZGVsKQogICAgICAgIH0KICAgICAgICBjb21wb3NhYmxlKCJwbGF5bGlzdC97cGxheWxpc3RJZH0iKSB7IGJhY2tTdGFja0VudHJ5IC0+CiAgICAgICAgICAgIHZhbCBwbGF5bGlzdElkID0gYmFja1N0YWNrRW50cnkuYXJndW1lbnRzPy5nZXRTdHJpbmcoInBsYXlsaXN0SWQiKSA/OiAiIgogICAgICAgICAgICBjb20ua2FpbGFzaGtoYXRpd2FkYS5rYXpvLnVpLnBsYXlsaXN0LlBsYXlsaXN0RGV0YWlsU2NyZWVuKAogICAgICAgICAgICAgICAgcGxheWxpc3RJZCA9IHBsYXlsaXN0SWQsCiAgICAgICAgICAgICAgICB2aWV3TW9kZWwgPSB2aWV3TW9kZWwsCiAgICAgICAgICAgICAgICBvbk5hdmlnYXRlQmFjayA9IHsgbmF2Q29udHJvbGxlci5wb3BCYWNrU3RhY2soKSB9LAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvUGxheWVyID0gb3BlblBsYXllclNoZWV0LAogICAgICAgICAgICAgICAgb25OYXZpZ2F0ZVRvUGxheWxpc3QgPSB7IGlkIC0+IG5hdkNvbnRyb2xsZXIubmF2aWdhdGVUb1BsYXlsaXN0KGlkKSB9CiAgICAgICAgICAgICkKICAgICAgICB9CiAgICAgICAgY29tcG9zYWJsZSgiYXJ0aXN0L3thcnRpc3RJZH0/bmFtZT17YXJ0aXN0TmFtZX0iKSB7IGJhY2tTdGFja0VudHJ5IC0+CiAgICAgICAgICAgIHZhbCBhcnRpc3RJZCA9IGJhY2tTdGFja0VudHJ5LmFyZ3VtZW50cz8uZ2V0U3RyaW5nKCJhcnRpc3RJZCIpID86ICIiCiAgICAgICAgICAgIHZhbCBhcnRpc3ROYW1lID0gYmFja1N0YWNrRW50cnkuYXJndW1lbnRzPy5nZXRTdHJpbmcoImFydGlzdE5hbWUiKQogICAgICAgICAgICBBcnRpc3RTY3JlZW4oCiAgICAgICAgICAgICAgICBhcnRpc3RJZCA9IGFydGlzdElkLAogICAgICAgICAgICAgICAgYXJ0aXN0TmFtZSA9IGFydGlzdE5hbWUsCiAgICAgICAgICAgICAgICB2aWV3TW9kZWwgPSB2aWV3TW9kZWwsCiAgICAgICAgICAgICAgICBvbk5hdmlnYXRlQmFjayA9IHsgbmF2Q29udHJvbGxlci5wb3BCYWNrU3RhY2soKSB9CiAgICAgICAgICAgICkKICAgICAgICB9CiAgICAgICAgY29tcG9zYWJsZSgiZG93bmxvYWRzIikgewogICAgICAgICAgICBEb3dubG9hZHNTY3JlZW4oCiAgICAgICAgICAgICAgICB2aWV3TW9kZWwgPSB2aWV3TW9kZWwsCiAgICAgICAgICAgICAgICBvbkJhY2sgPSB7IG5hdkNvbnRyb2xsZXIucG9wQmFja1N0YWNrKCkgfSwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVUb1BsYXllciA9IG9wZW5QbGF5ZXJTaGVldAogICAgICAgICAgICApCiAgICAgICAgfQogICAgICAgIGNvbXBvc2FibGUoInJpbmd0b25lX3RyaW1tZXIiKSB7CiAgICAgICAgICAgIFJpbmd0b25lVHJpbW1lclNjcmVlbigKICAgICAgICAgICAgICAgIHZpZXdNb2RlbCA9IHZpZXdNb2RlbCwKICAgICAgICAgICAgICAgIG9uQ2xvc2UgPSB7IHZpZXdNb2RlbC5yZXNldFJpbmd0b25lU3RhdGUoKSB9CiAgICAgICAgICAgICkKICAgICAgICB9CiAgICAgICAgY29tcG9zYWJsZSgic3BvdGlmeV9pbXBvcnQiKSB7CiAgICAgICAgICAgIGNvbS5rYWlsYXNoa2hhdGl3YWRhLmthem8udWkucGxheWxpc3QuU3BvdGlmeUltcG9ydFNjcmVlbigKICAgICAgICAgICAgICAgIHZpZXdNb2RlbCA9IHZpZXdNb2RlbCwKICAgICAgICAgICAgICAgIG9uTmF2aWdhdGVCYWNrID0geyBuYXZDb250cm9sbGVyLnBvcEJhY2tTdGFjaygpIH0sCiAgICAgICAgICAgICAgICBvbk5hdmlnYXRlVG9QbGF5bGlzdCA9IHsgaWQgLT4KICAgICAgICAgICAgICAgICAgICB2YWwgY2xlYW5JZCA9IGNsZWFuUGxheWxpc3RJZChpZCkKICAgICAgICAgICAgICAgICAgICBuYXZDb250cm9sbGVyLm5hdmlnYXRlKCJwbGF5bGlzdC8ke1VyaS5lbmNvZGUoY2xlYW5JZCl9IikgewogICAgICAgICAgICAgICAgICAgICAgICBwb3BVcFRvKCJsaWJyYXJ5IikKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICkKICAgICAgICB9CiAgICAgICAgY29tcG9zYWJsZSgicGxheWxpc3RfbWFrZXIiKSB7CiAgICAgICAgICAgIGNvbS5rYWlsYXNoa2hhdGl3YWRhLmthem8udWkucGxheWxpc3RtYWtlci5QbGF5bGlzdE1ha2VyU2NyZWVuKAogICAgICAgICAgICAgICAgb25DbG9zZSA9IHsgbmF2Q29udHJvbGxlci5wb3BCYWNrU3RhY2soKSB9LAogICAgICAgICAgICAgICAgb25DcmVhdGVkID0geyBpZCAtPgogICAgICAgICAgICAgICAgICAgIHZhbCBjbGVhbklkID0gY2xlYW5QbGF5bGlzdElkKGlkKQogICAgICAgICAgICAgICAgICAgIGlmIChjbGVhbklkLmlzQmxhbmsoKSkgewogICAgICAgICAgICAgICAgICAgICAgICBuYXZDb250cm9sbGVyLnBvcEJhY2tTdGFjaygpCiAgICAgICAgICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICAgICAgICAgbmF2Q29udHJvbGxlci5uYXZpZ2F0ZSgicGxheWxpc3QvJHtVcmkuZW5jb2RlKGNsZWFuSWQpfSIpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHBvcFVwVG8oInBsYXlsaXN0X21ha2VyIikgeyBpbmNsdXNpdmUgPSB0cnVlIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgKQogICAgICAgIH0KICAgIH0KfQo=
+package com.kailashkhatiwada.kazo.ui
+
+import android.net.Uri
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.kailashkhatiwada.kazo.ui.downloads.DownloadsScreen
+import com.kailashkhatiwada.kazo.ui.home.HomeScreen
+import com.kailashkhatiwada.kazo.ui.library.LibraryScreen
+import com.kailashkhatiwada.kazo.ui.ringtone.RingtoneTrimmerScreen
+import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
+
+@Composable
+internal fun MainNavHost(
+    navController: NavHostController,
+    viewModel: MusicPlayerViewModel,
+    openPlayerSheet: () -> Unit,
+    contentBottomPadding: Dp,
+    modifier: Modifier = Modifier
+) {
+    val homeLazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    NavHost(
+        navController = navController,
+        startDestination = "home",
+        modifier = modifier
+            .fillMaxSize()
+            .padding(bottom = contentBottomPadding),
+        enterTransition = {
+            if (initialState.destination.isTopLevelDestination() && targetState.destination.isTopLevelDestination()) {
+                fadeIn(tween(150))
+            } else {
+                slideInHorizontally(
+                    initialOffsetX = { (it * 0.08f).toInt() },
+                    animationSpec = tween(250, easing = FastOutSlowInEasing)
+                ) + fadeIn(tween(250))
+            }
+        },
+        exitTransition = {
+            if (initialState.destination.isTopLevelDestination() && targetState.destination.isTopLevelDestination()) {
+                fadeOut(tween(150))
+            } else {
+                slideOutHorizontally(
+                    targetOffsetX = { -(it * 0.08f).toInt() },
+                    animationSpec = tween(250, easing = FastOutSlowInEasing)
+                ) + fadeOut(tween(250))
+            }
+        },
+        popEnterTransition = {
+            if (initialState.destination.isTopLevelDestination() && targetState.destination.isTopLevelDestination()) {
+                fadeIn(tween(150))
+            } else {
+                slideInHorizontally(
+                    initialOffsetX = { -(it * 0.08f).toInt() },
+                    animationSpec = tween(250, easing = FastOutSlowInEasing)
+                ) + fadeIn(tween(250))
+            }
+        },
+        popExitTransition = {
+            if (initialState.destination.isTopLevelDestination() && targetState.destination.isTopLevelDestination()) {
+                fadeOut(tween(150))
+            } else {
+                slideOutHorizontally(
+                    targetOffsetX = { (it * 0.08f).toInt() },
+                    animationSpec = tween(250, easing = FastOutSlowInEasing)
+                ) + fadeOut(tween(250))
+            }
+        }
+    ) {
+        composable("home") {
+            HomeScreen(
+                viewModel = viewModel,
+                onNavigateToPlayer = openPlayerSheet,
+                onNavigateToPlaylist = { id ->
+                    navController.navigateToPlaylist(id)
+                },
+                onNavigateToArtist = { artistId, artistName ->
+                    navController.navigate("artist/$artistId?name=${Uri.encode(artistName)}")
+                },
+                onNavigateToSearch = {
+                    navController.navigate("search") {
+                        popUpTo(navController.graph.findStartDestination().id)
+                        launchSingleTop = true
+                    }
+                },
+                contentBottomPadding = contentBottomPadding,
+                lazyListState = homeLazyListState
+            )
+        }
+        composable(
+            route = "search?query={query}",
+            arguments = listOf(
+                navArgument("query") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            SearchScreen(
+                playerViewModel = viewModel,
+                initialQuery = backStackEntry.arguments?.getString("query"),
+                onNavigateToPlayer = openPlayerSheet,
+                onNavigateToArtist = { artistId, artistName ->
+                    navController.navigate("artist/$artistId?name=${Uri.encode(artistName)}")
+                },
+                onNavigateToPlaylist = { id ->
+                    navController.navigateToPlaylist(id)
+                },
+                onOpenSettings = {
+                    navController.navigate("settings?category=AI_GEMINI")
+                },
+                onOpenGuide = {
+                    navController.navigate("gemini_guide")
+                }
+            )
+        }
+        composable("library") {
+            LibraryScreen(
+                viewModel = viewModel,
+                onNavigateToPlayer = openPlayerSheet,
+                onNavigateToPlaylist = { id ->
+                    navController.navigateToPlaylist(id)
+                },
+                onNavigateToArtist = { artistId, artistName ->
+                    navController.navigate("artist/$artistId?name=${Uri.encode(artistName)}")
+                },
+                onNavigateToSettings = {
+                    navController.navigate("settings") {
+                        popUpTo(navController.graph.findStartDestination().id)
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToSpotifyImport = { navController.navigate("spotify_import") },
+                onNavigateToYouTubeLogin = { navController.navigate("youtube_login") },
+                onNavigateToPlaylistMaker = { navController.navigate("playlist_maker") }
+            )
+        }
+        composable(
+            route = "settings?category={category}",
+            arguments = listOf(
+                navArgument("category") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            SettingsScreen(
+                viewModel = viewModel,
+                onNavigateToYouTubeLogin = { navController.navigate("youtube_login") },
+                onNavigateToGeminiGuide = { navController.navigate("gemini_guide") },
+                onNavigateToEqualizer = { navController.navigate("equalizer") },
+                initialCategory = backStackEntry.arguments?.getString("category")
+            )
+        }
+        composable("gemini_guide") {
+            com.kailashkhatiwada.kazo.ui.ai.GeminiKeyGuideScreen(
+                onClose = { navController.popBackStack() }
+            )
+        }
+        composable("youtube_login") {
+            YouTubeLoginScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable("equalizer") {
+            EnhancedEqualizerScreen(viewModel = viewModel)
+        }
+        composable("playlist/{playlistId}") { backStackEntry ->
+            val playlistId = backStackEntry.arguments?.getString("playlistId") ?: ""
+            com.kailashkhatiwada.kazo.ui.playlist.PlaylistDetailScreen(
+                playlistId = playlistId,
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToPlayer = openPlayerSheet,
+                onNavigateToPlaylist = { id -> navController.navigateToPlaylist(id) }
+            )
+        }
+        composable("artist/{artistId}?name={artistName}") { backStackEntry ->
+            val artistId = backStackEntry.arguments?.getString("artistId") ?: ""
+            val artistName = backStackEntry.arguments?.getString("artistName")
+            ArtistScreen(
+                artistId = artistId,
+                artistName = artistName,
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable("downloads") {
+            DownloadsScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onNavigateToPlayer = openPlayerSheet
+            )
+        }
+        composable("ringtone_trimmer") {
+            RingtoneTrimmerScreen(
+                viewModel = viewModel,
+                onClose = { viewModel.resetRingtoneState() }
+            )
+        }
+        composable("spotify_import") {
+            com.kailashkhatiwada.kazo.ui.playlist.SpotifyImportScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToPlaylist = { id ->
+                    val cleanId = cleanPlaylistId(id)
+                    navController.navigate("playlist/${Uri.encode(cleanId)}") {
+                        popUpTo("library")
+                    }
+                }
+            )
+        }
+        composable("playlist_maker") {
+            com.kailashkhatiwada.kazo.ui.playlistmaker.PlaylistMakerScreen(
+                onClose = { navController.popBackStack() },
+                onCreated = { id ->
+                    val cleanId = cleanPlaylistId(id)
+                    if (cleanId.isBlank()) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate("playlist/${Uri.encode(cleanId)}") {
+                            popUpTo("playlist_maker") { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+    }
+}
