@@ -266,7 +266,8 @@ fun LabPlusSection(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val playbackState by viewModel.playbackState.collectAsState()
+    // NOTE: do not collect playbackState here — it emits every second
+    // while playing and would recompose this whole section during scroll.
     val favorites by viewModel.favoriteTracks.collectAsState()
     val history by viewModel.playbackHistory.collectAsState()
     var privateSession by remember { mutableStateOf(KazoPlusPrefs.privateSession(context)) }
@@ -296,10 +297,9 @@ fun LabPlusSection(
         )
         PlusCard(
             Icons.Default.RadioButtonUnchecked, "Similar-song Radio",
-            playbackState.currentTrack?.let { "Start radio from \"${it.title}\"" }
-                ?: "Play a song first, then start its radio here",
+            "Start radio from the song that is playing now",
             onClick = {
-                val track = playbackState.currentTrack
+                val track = viewModel.playbackState.value.currentTrack
                 if (track == null) {
                     status = "Play a song first."
                 } else {
@@ -465,7 +465,7 @@ fun LabPlusSection(
         ) {
             OutlinedButton(
                 onClick = {
-                    val track = playbackState.currentTrack
+                    val track = viewModel.playbackState.value.currentTrack
                     if (track == null) {
                         status = "Play a song first to share it."
                     } else {
@@ -788,7 +788,7 @@ fun WrappedScreen(
                 }
             }
             item { KazoSectionTitle(title = "Top artists") }
-            items(topArtists, key = { it.key }) { (artist, plays) ->
+            items(topArtists, key = { "wrapped_artist_${it.key}" }) { (artist, plays) ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -805,7 +805,7 @@ fun WrappedScreen(
                 }
             }
             item { KazoSectionTitle(title = "Top songs", subtitle = "Tap to play your Wrapped") }
-            items(topSongs.distinctBy { it.id }, key = { it.id }) { row ->
+            items(topSongs.distinctBy { it.id }, key = { "wrapped_song_${it.id}" }) { row ->
                 val item = MusicItem(
                     id = row.id, title = row.title, artist = row.artist,
                     duration = row.duration, thumbnailUrl = row.thumbnailUrl,
@@ -1131,7 +1131,7 @@ fun DailyMixesScreen(
                     subtitle = "More = boost in mixes · Less = hide from mixes"
                 )
             }
-            items(topArtists, key = { it }) { artist ->
+            items(topArtists.distinct(), key = { "taste_$it" }) { artist ->
                 val more = remember(tasteVersion) { KazoPlusPrefs.tasteMore(context) }
                 val less = remember(tasteVersion) { KazoPlusPrefs.tasteLess(context) }
                 Row(
