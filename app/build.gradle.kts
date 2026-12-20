@@ -17,8 +17,8 @@ android {
         applicationId = "com.kailashkhatiwada.kazo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 26
-        versionName = "2.3.3"
+        versionCode = 27
+        versionName = "2.3.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
