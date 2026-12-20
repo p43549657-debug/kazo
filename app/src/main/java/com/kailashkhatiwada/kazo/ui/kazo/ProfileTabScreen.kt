@@ -75,6 +75,8 @@ fun ProfileTabScreen(
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val playCounts by viewModel.trackPlayCounts.collectAsStateWithLifecycle()
     val totalPlays = playCounts.values.sum()
+    val cloudFolderName by viewModel.settingsDataStore.cloudDownloadFolderName
+        .collectAsStateWithLifecycle(initialValue = null)
 
     val displayName = kazoName?.takeIf { it.isNotBlank() }
         ?: youTubeName?.takeIf { it.isNotBlank() }
@@ -246,10 +248,13 @@ fun ProfileTabScreen(
                     KazoMenuRow(
                         icon = Icons.Default.CloudDownload,
                         title = "Downloads & Cloud",
-                        subtitle = if (downloads.isEmpty()) {
-                            "Downloaded songs and cloud storage"
-                        } else {
-                            "${downloads.size} songs saved for offline"
+                        subtitle = when {
+                            !cloudFolderName.isNullOrBlank() ->
+                                "Cloud folder: $cloudFolderName · ${downloads.size} offline songs"
+                            downloads.isEmpty() ->
+                                "Pick a Drive folder — downloads copy there automatically"
+                            else ->
+                                "${downloads.size} songs saved for offline · add a cloud folder in Settings"
                         },
                         colors = KazoPalette.Ocean,
                         onClick = { onOpenRoute(KazoRoutes.DOWNLOADS) }
