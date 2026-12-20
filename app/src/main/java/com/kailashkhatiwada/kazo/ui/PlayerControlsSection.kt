@@ -416,7 +416,30 @@ internal fun PlayerControlsAndActionsSection(
             Icon(downloadIcon, null, tint = dlAccent, modifier = Modifier.size(24.dp))
         }
 
-        Spacer(modifier = Modifier.width(24.dp))
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // Playback speed cycle (Kazo extra)
+        var speedIndex by remember { mutableIntStateOf(1) }
+        val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+        Box(
+            modifier = Modifier
+                .size(50.dp)
+                .clip(CircleShape)
+                .clickable {
+                    speedIndex = (speedIndex + 1) % speedOptions.size
+                    viewModel.setPlaybackSpeed(speedOptions[speedIndex])
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "${speedOptions[speedIndex]}x",
+                color = Color.White.copy(alpha = 0.92f),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
 
         val playNextAccent = if (hasQueueOrRelated) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.5f)
         Box(
