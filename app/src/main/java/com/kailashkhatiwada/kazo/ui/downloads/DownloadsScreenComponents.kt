@@ -298,7 +298,9 @@ internal fun CompletedDownloadItem(
     onPlay: () -> Unit,
     onDelete: () -> Unit,
     onSetAsRingtone: () -> Unit = {},
-    onShowMoreOptions: () -> Unit = {}
+    onShowMoreOptions: () -> Unit = {},
+    badge: String? = null,
+    onFreePhoneSpace: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var showMenu by remember { mutableStateOf(false) }
@@ -357,12 +359,29 @@ internal fun CompletedDownloadItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (download.fileSize > 0) {
-                    Text(
-                        Formatter.formatFileSize(context, download.fileSize),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (download.fileSize > 0) {
+                        Text(
+                            Formatter.formatFileSize(context, download.fileSize),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
+                    if (badge != null) {
+                        if (download.fileSize > 0) Spacer(Modifier.width(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                badge,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -401,6 +420,16 @@ internal fun CompletedDownloadItem(
                         },
                         leadingIcon = { Icon(Icons.Default.MoreHoriz, null) }
                     )
+                    if (onFreePhoneSpace != null) {
+                        DropdownMenuItem(
+                            text = { Text("Free phone space (keep cloud)") },
+                            onClick = {
+                                showMenu = false
+                                onFreePhoneSpace()
+                            },
+                            leadingIcon = { Icon(Icons.Default.CloudDone, null) }
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Delete Download") },
                         onClick = {
