@@ -48,7 +48,6 @@ import com.kailashkhatiwada.kazo.model.MusicItem
 import com.kailashkhatiwada.kazo.model.PlaybackMediaMode
 import com.kailashkhatiwada.kazo.model.PlaybackState
 import com.kailashkhatiwada.kazo.ui.components.shimmerEffect
-import com.kailashkhatiwada.kazo.ui.player.KazoVinylDisc
 import com.kailashkhatiwada.kazo.ui.player.PlayerTransition
 import com.kailashkhatiwada.kazo.ui.playlist.rememberPlaylistDominantColor
 import androidx.compose.material3.MaterialTheme
@@ -412,19 +411,17 @@ internal fun ColumnScope.PlayerArtworkOrVideoSection(
                     }
             ) { targetTrack ->
                 if (targetTrack != null) {
-                    val discAccent = rememberPlaylistDominantColor(
-                        coverUrl = targetTrack.thumbnailUrl,
-                        fallbackColor = MaterialTheme.colorScheme.primary
-                    )
-                    KazoVinylDisc(
-                        thumbnailUrl = targetTrack.thumbnailUrl,
-                        title = targetTrack.title,
-                        isPlaying = playbackState.isPlaying,
-                        accent = discAccent,
+                    // Default artwork: square with rounded corners (no disc).
+                    AsyncImage(
+                        model = ThumbnailUtils.getHighQualityThumbnail(targetTrack.thumbnailUrl),
+                        contentDescription = targetTrack.title,
                         modifier = Modifier
                             .sizeIn(maxWidth = 340.dp, maxHeight = 340.dp)
                             .fillMaxWidth(0.86f)
                             .aspectRatio(1f)
+                            .shadow(20.dp, RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(20.dp)),
+                        contentScale = ContentScale.Crop
                     )
                 } else {
                     Box(
@@ -432,7 +429,7 @@ internal fun ColumnScope.PlayerArtworkOrVideoSection(
                             .sizeIn(maxWidth = 340.dp, maxHeight = 340.dp)
                             .fillMaxWidth(0.86f)
                             .aspectRatio(1f)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(20.dp))
                             .shimmerEffect()
                     )
                 }
