@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.LocalIndication
@@ -39,7 +40,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,15 +49,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -65,9 +65,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.kailashkhatiwada.kazo.model.MusicItem
-import com.kailashkhatiwada.kazo.utils.ThumbnailUtils
+import com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -85,6 +84,13 @@ private data class MiniPlayerProgressState(
     val duration: Long = 0L
 )
 
+/**
+ * Kazo floating-pill mini player (v2.3.0): a glass pill with a small rotating
+ * vinyl disc, title/artist, animated wave bars while playing, gradient
+ * play/pause + next, and a gradient progress hairline along the bottom.
+ * Click expands, horizontal swipe on the text skips, hairline tap/drag seeks
+ * — all behaviours preserved from the previous mini player.
+ */
 @Composable
 fun MiniPlayer(
     viewModel: MusicPlayerViewModel,
@@ -114,9 +120,9 @@ fun MiniPlayer(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val compactLayout = maxWidth < 360.dp
-        val cardHeight = if (compactLayout) 64.dp else 68.dp
-        val artworkSize = if (compactLayout) 44.dp else 48.dp
-        val playButtonSize = if (compactLayout) 38.dp else 40.dp
+        val cardHeight = if (compactLayout) 66.dp else 72.dp
+        val artworkSize = if (compactLayout) 46.dp else 52.dp
+        val playButtonSize = if (compactLayout) 40.dp else 44.dp
         val statusText = when {
             miniPlayerUiState.isBuffering -> "Buffering"
             miniPlayerUiState.isLoading -> "Loading track"
@@ -127,15 +133,17 @@ fun MiniPlayer(
         val supportingText = track.artist.ifBlank { statusText }.ifBlank { "Playing now" }
 
         val cardInteractionSource = remember { MutableInteractionSource() }
-        // Kazo signature mini-player: asymmetric rounded card, floating.
-        val miniPlayerShape = RoundedCornerShape(
-            topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 8.dp
-        )
+        val pillShape = RoundedCornerShape(999.dp)
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(cardHeight)
-                .clip(miniPlayerShape)
+                .shadow(
+                    elevation = if (isDocked) 10.dp else 16.dp,
+                    shape = pillShape,
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                )
+                .clip(pillShape)
                 .onPlaced { if (it.isAttached) transition?.dockPlayer = it.boundsInRoot() }
                 .onGloballyPositioned { coordinates ->
                     transition?.dockPlayer = coordinates.boundsInRoot()
@@ -148,23 +156,31 @@ fun MiniPlayer(
                     indication = LocalIndication.current
                 ) { onNavigateToPlayer() }
                 .animateContentSize(),
-            shape = miniPlayerShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = if (isDocked) {
-                BorderStroke(
-                    width = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.12f)
-                )
-            } else {
-                BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f)
-                )
-            },
+            shape = pillShape,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+            ),
             tonalElevation = 0.dp,
-            shadowElevation = if (isDocked) 0.dp else 8.dp
+            shadowElevation = 0.dp
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+                // Signature sheen across the pill.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    KazoViolet.copy(alpha = 0.16f),
+                                    Color.Transparent,
+                                    KazoCyan.copy(alpha = 0.12f)
+                                )
+                            )
+                        )
+                )
+
                 val swipeTravel = remember { floatArrayOf(0f) }
                 val horizontalDragState = rememberDraggableState { delta -> swipeTravel[0] += delta }
                 val haptics = LocalHapticFeedback.current
@@ -174,10 +190,10 @@ fun MiniPlayer(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
+                    Box(
                         modifier = Modifier
                             .size(artworkSize)
                             .onPlaced { if (it.isAttached) transition?.dockArtwork = it.boundsInRoot() }
@@ -188,15 +204,13 @@ fun MiniPlayer(
                                 alpha = if (transition?.origin?.artwork != null) {
                                     1f - transition.stage(0.01f, 0.04f)
                                 } else 1f
-                            },
-                        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 4.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                            }
                     ) {
-                        AsyncImage(
-                            model = ThumbnailUtils.getHighQualityThumbnail(track.thumbnailUrl),
-                            contentDescription = track.title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
+                        KazoMiniDisc(
+                            thumbnailUrl = track.thumbnailUrl,
+                            title = track.title,
+                            isPlaying = isPlaying,
+                            size = artworkSize
                         )
                     }
 
@@ -236,50 +250,40 @@ fun MiniPlayer(
                         Text(
                             text = track.title,
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
 
-                        if (isPlaying) {
-                            com.kailashkhatiwada.kazo.ui.extras.KazoWave(
-                                modifier = Modifier.width(46.dp).height(10.dp),
-                                barCount = 13
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            KazoAnimatedWaveBars(
+                                isPlaying = isPlaying,
+                                modifier = Modifier.width(22.dp).height(12.dp),
+                                barCount = 5
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = supportingText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
                         }
-                        Text(
-                            text = supportingText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 2.dp else 4.dp)
                     ) {
-                        if (!compactLayout && miniPlayerUiState.canSkipNext) {
-                            IconButton(
-                                onClick = { viewModel.next() },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.SkipNext,
-                                    contentDescription = "Next",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-
                         IconButton(
                             onClick = {
                                 if (isPlaying) viewModel.pause() else viewModel.resume()
@@ -287,23 +291,35 @@ fun MiniPlayer(
                             enabled = !miniPlayerUiState.isLoading || isPlaying,
                             modifier = Modifier
                                 .size(playButtonSize)
-                                .background(
-                                    brush = com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient,
-                                    shape = CircleShape
-                                )
+                                .shadow(8.dp, CircleShape, spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                                .background(brush = KazoSignatureGradient, shape = CircleShape)
                         ) {
                             if (isBusy && !isPlaying) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = Color.White
                                 )
                             } else {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                     contentDescription = if (isPlaying) "Pause" else "Play",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+
+                        if (!compactLayout && miniPlayerUiState.canSkipNext) {
+                            IconButton(
+                                onClick = { viewModel.next() },
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipNext,
+                                    contentDescription = "Next",
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
@@ -311,18 +327,17 @@ fun MiniPlayer(
                         if (onCollapseToFloating != null) {
                             IconButton(
                                 onClick = onCollapseToFloating,
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(32.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CloseFullscreen,
                                     contentDescription = "Collapse to floating",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
                         }
                     }
-
                 }
 
                 MiniPlayerProgress(
@@ -330,6 +345,7 @@ fun MiniPlayer(
                     isLive = track.isLive,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
+                        .padding(horizontal = 22.dp)
                         .fillMaxWidth()
                 )
             }
@@ -364,8 +380,9 @@ private fun MiniPlayerProgress(
 
     Box(
         modifier = modifier
-            .height(2.dp)
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f))
+            .height(3.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f))
             .pointerInput(duration) {
                 if (duration <= 0L) return@pointerInput
                 detectTapGestures { offset ->
@@ -386,7 +403,8 @@ private fun MiniPlayerProgress(
             modifier = Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(progressFraction)
-                .background(MaterialTheme.colorScheme.primary)
+                .clip(RoundedCornerShape(999.dp))
+                .background(KazoSignatureGradient)
         )
     }
 }
