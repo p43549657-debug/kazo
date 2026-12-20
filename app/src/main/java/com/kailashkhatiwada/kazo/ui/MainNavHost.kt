@@ -289,7 +289,8 @@ internal fun MainNavHost(
         composable("screenshot_downloads") {
             com.kailashkhatiwada.kazo.ui.extras.ScreenshotDownloadsScreen(
                 viewModel = viewModel,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenGeminiGuide = { navController.navigate("gemini_guide") }
             )
         }
         composable("listening_stats") {
