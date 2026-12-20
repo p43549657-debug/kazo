@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +62,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -353,7 +354,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.labPlusItems(
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Playback speed", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KazoChipFlow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { option ->
                         FilterChip(
                             selected = state.speed == option,
@@ -368,7 +369,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.labPlusItems(
                 Spacer(Modifier.height(14.dp))
                 Text("Sleep timer with fade-out", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KazoChipFlow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(15, 30, 60).forEach { minutes ->
                         FilterChip(
                             selected = false,
@@ -397,7 +398,7 @@ fun androidx.compose.foundation.lazy.LazyListScope.labPlusItems(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KazoChipFlow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(6, 7, 8).forEach { hours ->
                         FilterChip(
                             selected = false,
@@ -1331,5 +1332,35 @@ fun CarModeScreen(
             )
         }
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+/** Wrap layout replacing FlowRow (runtime NoSuchMethodError on paras's phone with the bundled Compose version). */
+@androidx.compose.runtime.Composable
+internal fun KazoChipFlow(
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(8.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(8.dp),
+    content: @androidx.compose.runtime.Composable () -> Unit
+) {
+    Layout(modifier = modifier, content = content) { measurables, constraints ->
+        val spacing = 8.dp.roundToPx()
+        val maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else Int.MAX_VALUE
+        val placeables = measurables.map { it.measure(Constraints(maxWidth = maxWidth)) }
+        var x = 0; var y = 0; var rowHeight = 0; var width = 0
+        val positions = placeables.map { placeable ->
+            if (x > 0 && x + placeable.width > maxWidth) { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            val pos = x to y
+            x += placeable.width + spacing
+            if (x - spacing > width) width = x - spacing
+            if (placeable.height > rowHeight) rowHeight = placeable.height
+            pos
+        }
+        val height = if (placeables.isEmpty()) 0 else y + rowHeight
+        layout(width.coerceIn(constraints.minWidth, maxWidth.coerceAtLeast(0)), height) {
+            placeables.forEachIndexed { index, placeable ->
+                placeable.placeRelative(positions[index].first, positions[index].second)
+            }
+        }
     }
 }
