@@ -14,7 +14,7 @@ private val Context.dataStore by preferencesDataStore(name = "kazo_settings")
 enum class ThemeMode { DARK, AMOLED, DYNAMIC }
 enum class AudioQuality { DATA_SAVER, NORMAL, HIGH }
 enum class AccentColor(val label: String, val argb: Long) {
-    VIOLET("Violet", 0xFFB79CFF), PINK("Pink", 0xFFFF7EB6),
+    EMERALD("Emerald", 0xFF10B981), VIOLET("Violet", 0xFFB79CFF), PINK("Pink", 0xFFFF7EB6),
     ORANGE("Orange", 0xFFFFB26B), GREEN("Green", 0xFF7BE0A3),
     BLUE("Blue", 0xFF7DD3FC), RED("Red", 0xFFFF8A80),
     GOLD("Gold", 0xFFFFD166),
@@ -29,7 +29,7 @@ data class KazoSettings(
     val floatingPlayer: Boolean = false,
     val lastFmEnabled: Boolean = false,
     val sleepTimerMin: Int = 0,
-    val accent: AccentColor = AccentColor.VIOLET,
+    val accent: AccentColor = AccentColor.EMERALD,
     /** SAF tree URI of the user's cloud download folder (e.g. Drive). */
     val downloadFolderUri: String = "",
     val downloadFolderName: String = "",
@@ -58,7 +58,7 @@ class SettingsStore(private val context: Context) {
             biometricLock = p[Keys.BIOMETRIC] ?: false,
             floatingPlayer = p[Keys.FLOATING] ?: false,
             lastFmEnabled = p[Keys.LASTFM] ?: false,
-            accent = runCatching { AccentColor.valueOf(p[Keys.ACCENT] ?: "VIOLET") }
+            accent = runCatching { AccentColor.valueOf(p[Keys.ACCENT] ?: "EMERALD") }
                 .getOrDefault(AccentColor.VIOLET),
             downloadFolderUri = p[Keys.DL_FOLDER] ?: "",
             downloadFolderName = p[Keys.DL_FOLDER_NAME] ?: "",
