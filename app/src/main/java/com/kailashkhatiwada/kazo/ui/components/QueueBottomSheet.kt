@@ -112,6 +112,32 @@ fun QueueBottomSheet(
                 )
             }
 
+            // Smart Shuffle upcoming (Kazo Lab): liked/recent first, artists spread
+            IconButton(onClick = {
+                if (upcoming.size > 1) {
+                    val likedIds = viewModel.favoriteTracks.value.map { it.id }.toSet()
+                    val recentIds = viewModel.playbackHistory.value.map { it.id }
+                    val shuffledUpcoming = com.kailashkhatiwada.kazo.ui.extras.smartShuffleOrder(
+                        upcoming.map { it.second },
+                        likedIds = likedIds,
+                        recentIds = recentIds
+                    )
+                    val head = if (currentIndex in playlist.indices) {
+                        playlist.subList(0, currentIndex + 1)
+                    } else {
+                        playlist
+                    }
+                    viewModel.setQueueOrder(head + shuffledUpcoming)
+                    Toast.makeText(context, "Smart Shuffle applied to queue", Toast.LENGTH_SHORT).show()
+                }
+            }) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = "Smart shuffle upcoming",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
             // Repeat toggle
             val repeatActive = playbackState.repeatMode != RepeatMode.OFF
             IconButton(onClick = { viewModel.toggleRepeat() }) {
