@@ -1,9 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?><!--
+   Android 12+ backup / device-transfer rules. The Gemini key is bound to the
+   device's Android Keystore and cannot be decrypted elsewhere.
+-->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="sharedpref" path="kazo_secrets.xml" />
+        <exclude domain="sharedpref" path="kazo_gemini.xml" />
+        <exclude domain="sharedpref" path="kazo_web_verify.xml" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="kazo_secrets.xml" />
+        <exclude domain="sharedpref" path="kazo_gemini.xml" />
+        <exclude domain="sharedpref" path="kazo_web_verify.xml" />
     </device-transfer>
 </data-extraction-rules>
