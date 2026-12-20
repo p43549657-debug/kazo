@@ -366,6 +366,7 @@ fun KazoLabScreen(
     var smartShuffle by remember { mutableStateOf(KazoExtrasPrefs.smartShuffle(context)) }
     val favorites by viewModel.favoriteTracks.collectAsState()
     val history by viewModel.playbackHistory.collectAsState()
+    val labPlusState = remember { LabPlusState(context) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -506,17 +507,16 @@ fun KazoLabScreen(
                 onClick = onOpenDuplicates
             )
         }
-        item(key = "lab_plus") {
-            LabPlusSection(
-                viewModel = viewModel,
-                onOpenWrapped = onOpenWrapped,
-                onOpenDailyMixes = onOpenDailyMixes,
-                onOpenCarMode = onOpenCarMode,
-                onOpenEqualizer = onOpenEqualizer,
-                onOpenSettings = onOpenSettings,
-                onNavigateToPlayer = onNavigateToPlayer
-            )
-        }
+        labPlusItems(
+            viewModel = viewModel,
+            state = labPlusState,
+            onOpenWrapped = onOpenWrapped,
+            onOpenDailyMixes = onOpenDailyMixes,
+            onOpenCarMode = onOpenCarMode,
+            onOpenEqualizer = onOpenEqualizer,
+            onOpenSettings = onOpenSettings,
+            onNavigateToPlayer = onNavigateToPlayer
+        )
         item { Spacer(Modifier.height(90.dp)) }
     }
 }
