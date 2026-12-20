@@ -5,7 +5,7 @@ codebase kept working, rebranded to Kazo (package
 com.kailashkhatiwada.kazo, developer Kailash Khatiwada), plus Kazo extras.
 
 ## v2.4.0 Screenshot to Downloads
-- Create tab card: pick a photo/screenshot of a song list -> on-device ML Kit OCR (bundled Latin + Devanagari, offline) -> parsed song queries -> matched on YouTube Music -> preview with checkboxes -> Download all (cloud-folder copy included) and/or Save as playlist. Paste-list fallback included.
+- Create tab card: pick a photo/screenshot of a song list -> Gemini cloud AI reads the screenshot online using your own Gemini API key (same key as AI Song Finder; no bundled models, APK stays small) -> parsed song queries -> matched on YouTube Music -> preview with checkboxes -> Download all (cloud-folder copy included) and/or Save as playlist. Paste-list fallback included.
 
 ## v2.3.0 unique UI overhaul
 - New tabs: Home / Discover / Create / Library / Profile (Settings, Downloads, EQ inside Profile/Library)
