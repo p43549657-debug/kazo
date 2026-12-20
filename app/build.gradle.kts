@@ -17,8 +17,8 @@ android {
         applicationId = "com.kailashkhatiwada.kazo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 28
-        versionName = "2.3.5"
+        versionCode = 29
+        versionName = "2.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -170,6 +170,11 @@ dependencies {
 
     // Chrome Custom Tabs for web authentication
     implementation("androidx.browser:browser:1.8.0")
+
+    // ML Kit on-device OCR (bundled Latin + Devanagari models, offline)
+    // for Screenshot to Downloads
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
 
     // Palette API for dynamic colors
     implementation("androidx.palette:palette-ktx:1.0.0")
