@@ -55,6 +55,53 @@ object Integrations {
             }
         }
 
+    /** Identify songs from a photo (album art, poster, setlist) with the
+     *  user's own Gemini key. Returns "Title - Artist" lines. */
+    suspend fun geminiIdentifyImage(
+        context: Context,
+        imageBytes: ByteArray,
+        mimeType: String,
+    ): List<String> = withContext(Dispatchers.IO) {
+        val key = Secrets.get(context, Secrets.GEMINI_KEY)
+        if (key.isBlank()) throw IOException("Add your Gemini API key in Settings first.")
+        val model = Secrets.get(context, Secrets.GEMINI_MODEL).ifBlank { "gemini-2.0-flash" }
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        val base64 = android.util.Base64.encodeToString(imageBytes, android.util.Base64.NO_WRAP)
+        val body = JSONObject().apply {
+            put("contents", JSONArray().put(JSONObject().apply {
+                put("parts", JSONArray()
+                    .put(JSONObject().apply {
+                        put("text",
+                            "Identify the song(s) or album shown in this image. " +
+                                "Reply with ONLY one song per line in the format: " +
+                                "Song Title - Artist. If unsure, give your best " +
+                                "guesses. No numbering, no extra text.")
+                    })
+                    .put(JSONObject().apply {
+                        put("inlineData", JSONObject()
+                            .put("mimeType", mimeType)
+                            .put("data", base64))
+                    }))
+            }))
+        }.toString().toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url(url)
+            .header("x-goog-api-key", key)
+            .post(body)
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val text = resp.body?.string() ?: ""
+            if (!resp.isSuccessful) {
+                throw IOException("Gemini request failed (HTTP ${resp.code}): ${text.take(300)}")
+            }
+            val json = JSONObject(text)
+            val reply = json.optJSONArray("candidates")?.optJSONObject(0)
+                ?.optJSONObject("content")?.optJSONArray("parts")
+                ?.optJSONObject(0)?.optString("text") ?: ""
+            reply.lines().map { it.trim().trimStart('-', '*', ' ') }
+                .filter { it.length > 3 }
+        }
+    }
+
     // ---- Last.fm scrobbling (user's own API key/secret/session) ----
     suspend fun lastFmScrobble(context: Context, song: Song) = withContext(Dispatchers.IO) {
         val apiKey = Secrets.get(context, Secrets.LASTFM_KEY)
