@@ -61,12 +61,10 @@ import com.kailashkhatiwada.kazo.utils.ThumbnailUtils
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
 
 /**
- * Kazo disc-player controls (v2.3.0): centred bold typography with the Kazo
- * Wave signature, a waveform seek bar, shuffle/repeat toggle chips flanking
- * a floating glass prev/play/next pill, a scrollable action-chip row
- * (Like / Radio / Share / Speed / Sleep / EQ / Queue / Download), and a
- * next-up queue peek. Every action is the same viewModel call the old
- * InnerTune-style layout used.
+ * Kazo disc-player controls (v2.3.2, clean): centred title/artist, subtle
+ * playing waves, waveform seek, shuffle/prev/play/next/repeat, and one
+ * quiet action row (Like / Lyrics / Queue / More). Everything else lives
+ * in the More sheet so the playing screen breathes.
  */
 @Composable
 internal fun PlayerControlsAndActionsSection(
@@ -81,8 +79,8 @@ internal fun PlayerControlsAndActionsSection(
     onSliderFinished: () -> Unit,
     hasQueueOrRelated: Boolean,
     onShowQueueSheet: () -> Unit,
-    onShowSleepTimer: () -> Unit = {},
-    onOpenEqualizer: () -> Unit = {},
+    onShowLyrics: () -> Unit = {},
+    onShowMore: () -> Unit = {},
     transition: PlayerTransition? = null,
     cardTop: () -> Float = { 0f }
 ) {
@@ -164,19 +162,17 @@ internal fun PlayerControlsAndActionsSection(
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                KazoWave(modifier = Modifier.width(72.dp).height(12.dp), barCount = 17)
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         // --- Animated sound waves while playing ---
         KazoPlayingWaves(
             isPlaying = isPlaying,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(38.dp)
+                .height(26.dp)
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -194,7 +190,7 @@ internal fun PlayerControlsAndActionsSection(
             onSeekFinished = onSliderFinished,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(44.dp)
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -213,38 +209,7 @@ internal fun PlayerControlsAndActionsSection(
             )
         }
 
-        // Codec / quality label (unchanged logic).
-        val currentFormat by viewModel.currentFormat.collectAsStateWithLifecycle()
-        val streamQuality by viewModel.streamQuality.collectAsStateWithLifecycle()
-        val codecLabel = remember(currentFormat, streamQuality, playbackState.videoQuality, playbackState.mediaMode) {
-            when {
-                streamQuality != null && streamQuality!!.contains("FLAC") -> streamQuality!!
-                currentFormat != null -> {
-                    val f = currentFormat!!
-                    val codec = f.codecs.uppercase().replace("MP4A.40.2", "AAC").replace("MP4A.40.5", "AAC-HE")
-                    val bitrate = "${f.bitrate / 1000}kbps"
-                    val sampleRate = if (f.sampleRate != null) " · ${f.sampleRate / 1000}kHz" else ""
-                    val videoInfo = if (playbackState.mediaMode == PlaybackMediaMode.VIDEO) " · ${playbackState.videoQuality.label}" else ""
-                    "$codec · $bitrate$sampleRate$videoInfo"
-                }
-                streamQuality != null -> streamQuality!!
-                playbackState.mediaMode == PlaybackMediaMode.VIDEO -> playbackState.videoQuality.label
-                else -> null
-            }
-        }
-        if (codecLabel != null) {
-            Text(
-                text = codecLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (codecLabel.contains("FLAC")) Color(0xFFE0B0FF).copy(alpha = 0.85f)
-                else Color.White.copy(alpha = 0.38f),
-                modifier = Modifier.padding(top = 2.dp),
-                textAlign = TextAlign.Center,
-                letterSpacing = 0.8.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(22.dp))
 
         // --- Shuffle chip | floating glass transport pill | Repeat chip ---
         Row(
@@ -318,21 +283,12 @@ internal fun PlayerControlsAndActionsSection(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // --- Action chips (only real, wired actions) ---
-        val allDownloads by viewModel.dbAllDownloads.collectAsStateWithLifecycle()
-        val downloadState = currentTrack?.let { track -> allDownloads.find { it.trackId == track.id } }
-        val speedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
-        var speedIndex by remember(currentTrack?.id) {
-            mutableIntStateOf(
-                speedOptions.indexOfFirst { it == playbackState.playbackSpeed }.coerceAtLeast(0)
-            )
-        }
-
+        // --- Clean action row: Like / Lyrics / Queue / More only.
+        // Radio, Share, Speed, Sleep, EQ and Download live in More. ---
+        Spacer(modifier = Modifier.height(20.dp))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             PlayerActionChip(
@@ -343,33 +299,9 @@ internal fun PlayerControlsAndActionsSection(
                 onClick = { currentTrack?.let { viewModel.toggleFavorite(it) } }
             )
             PlayerActionChip(
-                icon = Icons.Default.Radio,
-                label = "Radio",
-                onClick = { currentTrack?.let { viewModel.startRadio(it) } }
-            )
-            PlayerActionChip(
-                icon = Icons.Default.Share,
-                label = "Share",
-                onClick = { currentTrack?.let { ShareUtils.shareTrack(context, it) } }
-            )
-            PlayerActionChip(
-                icon = Icons.Default.Speed,
-                label = "${speedOptions[speedIndex]}x",
-                active = speedOptions[speedIndex] != 1.0f,
-                onClick = {
-                    speedIndex = (speedIndex + 1) % speedOptions.size
-                    viewModel.setPlaybackSpeed(speedOptions[speedIndex])
-                }
-            )
-            PlayerActionChip(
-                icon = Icons.Default.Bedtime,
-                label = "Sleep",
-                onClick = onShowSleepTimer
-            )
-            PlayerActionChip(
-                icon = Icons.Default.GraphicEq,
-                label = "EQ",
-                onClick = onOpenEqualizer
+                icon = Icons.Default.Lyrics,
+                label = "Lyrics",
+                onClick = onShowLyrics
             )
             PlayerActionChip(
                 icon = Icons.Default.QueueMusic,
@@ -377,102 +309,12 @@ internal fun PlayerControlsAndActionsSection(
                 active = hasQueueOrRelated,
                 onClick = onShowQueueSheet
             )
-            val downloadIcon = when (downloadState?.status) {
-                DownloadEntity.STATUS_COMPLETED -> Icons.Default.CheckCircle
-                DownloadEntity.STATUS_DOWNLOADING,
-                DownloadEntity.STATUS_PENDING -> Icons.Default.Downloading
-                DownloadEntity.STATUS_FAILED -> Icons.Default.ErrorOutline
-                else -> Icons.Default.Download
-            }
             PlayerActionChip(
-                icon = downloadIcon,
-                label = when (downloadState?.status) {
-                    DownloadEntity.STATUS_COMPLETED -> "Saved"
-                    DownloadEntity.STATUS_DOWNLOADING -> "${downloadState.progress}%"
-                    DownloadEntity.STATUS_PENDING -> "Queued"
-                    DownloadEntity.STATUS_FAILED -> "Retry"
-                    else -> "Download"
-                },
-                active = downloadState?.status == DownloadEntity.STATUS_COMPLETED,
-                activeColor = Emerald500,
-                onClick = {
-                    currentTrack?.let { track ->
-                        when (downloadState?.status) {
-                            DownloadEntity.STATUS_COMPLETED ->
-                                Toast.makeText(context, "Already downloaded", Toast.LENGTH_SHORT).show()
-                            DownloadEntity.STATUS_DOWNLOADING,
-                            DownloadEntity.STATUS_PENDING ->
-                                Toast.makeText(context, "Download in progress", Toast.LENGTH_SHORT).show()
-                            DownloadEntity.STATUS_FAILED -> viewModel.retryDownload(track.id)
-                            else -> viewModel.downloadTrack(track)
-                        }
-                    }
-                }
+                icon = Icons.Default.MoreHoriz,
+                label = "More",
+                onClick = onShowMore
             )
         }
-
-        // --- Next-up queue peek ---
-        val nextTrack = remember(playbackState.playlist, playbackState.currentIndex, playbackState.repeatMode) {
-            val list = playbackState.playlist
-            when {
-                list.isEmpty() -> null
-                playbackState.currentIndex in 0 until list.lastIndex -> list[playbackState.currentIndex + 1]
-                playbackState.repeatMode == RepeatMode.ALL && list.size > 1 -> list.first()
-                else -> null
-            }
-        }
-        if (nextTrack != null) {
-            Spacer(modifier = Modifier.height(14.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
-                    .clickable(onClick = onShowQueueSheet)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                AsyncImage(
-                    model = ThumbnailUtils.getHighQualityThumbnail(nextTrack.thumbnailUrl),
-                    contentDescription = nextTrack.title,
-                    modifier = Modifier.size(42.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "NEXT UP",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = songAccentColor,
-                        letterSpacing = 1.2.sp
-                    )
-                    Text(
-                        text = nextTrack.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = nextTrack.artist,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.6f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Icon(
-                    imageVector = Icons.Default.QueueMusic,
-                    contentDescription = "Open queue",
-                    tint = Color.White.copy(alpha = 0.75f),
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-
         Spacer(modifier = Modifier.height(20.dp))
     }
 }
