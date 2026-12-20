@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryMusic
@@ -72,7 +73,7 @@ import com.kailashkhatiwada.kazo.ui.theme.Emerald500
 internal val topLevelDestinations = listOf(
     BottomNavItem("Home", Icons.Default.Home, Icons.Outlined.Home, KazoRoutes.HOME),
     BottomNavItem("Discover", Icons.Default.Explore, Icons.Outlined.Explore, KazoRoutes.DISCOVER_TAB),
-    BottomNavItem("Create", Icons.Default.Add, Icons.Default.Add, KazoRoutes.CREATE),
+    BottomNavItem("Lab", Icons.Default.Science, Icons.Default.Science, KazoRoutes.CREATE),
     BottomNavItem("Library", Icons.Default.LibraryMusic, Icons.Outlined.LibraryMusic, KazoRoutes.LIBRARY),
     BottomNavItem("Profile", Icons.Default.Person, Icons.Outlined.Person, KazoRoutes.PROFILE)
 )
@@ -106,9 +107,13 @@ internal fun NavHostController.navigateToSearch(query: String? = null) {
 
 /** Switch tabs the simple, predictable way: pop back to Home, single top. */
 internal fun NavHostController.navigateToTab(route: String) {
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id)
-        launchSingleTop = true
+    if (currentDestination?.route == route) return
+    // Defensive: a bad/stale route must never crash tab switching.
+    runCatching {
+        navigate(route) {
+            popUpTo(graph.findStartDestination().id)
+            launchSingleTop = true
+        }
     }
 }
 
@@ -321,6 +326,7 @@ private fun KazoNavTab(
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
+            .height(56.dp)
             .clip(RoundedCornerShape(22.dp))
             .clickable(
                 interactionSource = interactionSource,
@@ -349,12 +355,14 @@ private fun KazoNavTab(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Icon(
-                imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                contentDescription = item.title,
-                tint = contentColor,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                    contentDescription = item.title,
+                    tint = contentColor,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
             Text(
                 text = item.title,
                 style = MaterialTheme.typography.labelSmall,
@@ -379,6 +387,7 @@ private fun KazoCreateTab(
     val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
+            .height(56.dp)
             .clip(RoundedCornerShape(22.dp))
             .clickable(
                 interactionSource = interactionSource,
@@ -391,7 +400,7 @@ private fun KazoCreateTab(
             }
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier
@@ -407,7 +416,7 @@ private fun KazoCreateTab(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = item.selectedIcon,
                 contentDescription = item.title,
                 tint = Color.White,
                 modifier = Modifier.size(24.dp)
