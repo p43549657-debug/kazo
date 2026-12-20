@@ -35,6 +35,7 @@ import com.kailashkhatiwada.kazo.data.KazoDatabase
 import com.kailashkhatiwada.kazo.data.SettingsStore
 import com.kailashkhatiwada.kazo.data.Song
 import com.kailashkhatiwada.kazo.data.InnerTubeResolver
+import com.kailashkhatiwada.kazo.data.PlaybackResolver
 import com.kailashkhatiwada.kazo.data.StreamCandidate
 import com.kailashkhatiwada.kazo.data.StatEntity
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +74,7 @@ class PlayerService : MediaLibraryService() {
     private var resolveJob: Job? = null
     private val candidateQueue = mutableMapOf<String, ArrayDeque<StreamCandidate>>()
     private val fallbackTried = mutableSetOf<String>()
+    private val retryTried = mutableSetOf<String>()
 
     companion object {
         const val ACTION_TOGGLE = "com.kailashkhatiwada.kazo.action.TOGGLE"
@@ -199,7 +201,18 @@ class PlayerService : MediaLibraryService() {
             playStartedAtMs = System.currentTimeMillis()
             if (song != null) {
                 ensureResolved(player.currentMediaItemIndex)
-                ensureResolved(player.currentMediaItemIndex + 1)
+                // Background-preload the next track so transitions are
+                // instant; only the tapped song blocks playback.
+                val nextIndex = player.currentMediaItemIndex + 1
+                if (nextIndex < player.mediaItemCount) {
+                    songFromItem(player.getMediaItemAt(nextIndex))?.let { next ->
+                        scope.launch(Dispatchers.IO) {
+                            val q = SettingsStore(this@PlayerService)
+                                .settings.first().quality
+                            PlaybackResolver.preload(scope, next, q)
+                        }
+                    }
+                }
                 KazoWidgetProvider.update(this@PlayerService, song.title, song.artist, player.isPlaying)
                 scope.launch(Dispatchers.IO) {
                     val dao = KazoDatabase.get(this@PlayerService).dao()
@@ -244,9 +257,29 @@ class PlayerService : MediaLibraryService() {
                     replaceCurrentUri(next)
                     return
                 }
-                // All candidates failed: drop the cache so Retry re-resolves
-                // fresh URLs instead of replaying dead ones.
+                // All candidates failed: drop the cache and re-resolve
+                // fresh once (reference retry behaviour), then fall back.
                 ExtractorRepo.clearCandidateCache(song.id)
+                if (retryTried.add(song.id)) {
+                    reportStatus("Stream failed, finding a fresh one…")
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            val q = SettingsStore(this@PlayerService)
+                                .settings.first().quality
+                            val cand = resolveSongCandidate(song, q)
+                            launch(Dispatchers.Main) { replaceCurrentUri(cand) }
+                        } catch (e: Exception) {
+                            if (fallbackTried.add(song.id)) {
+                                trySoundCloudFallback(song, detail)
+                            } else {
+                                reportStatus(null)
+                                _lastError.value =
+                                    "Could not play \"${song.title}\": $detail"
+                            }
+                        }
+                    }
+                    return
+                }
                 if (fallbackTried.add(song.id)) {
                     trySoundCloudFallback(song, detail)
                     return
@@ -363,7 +396,7 @@ class PlayerService : MediaLibraryService() {
                     items.mapIndexed { index, item ->
                         async {
                             val song = songFromItem(item) ?: return@async item
-                            if (index >= 2 && localUri(song) == null) {
+                            if (index >= 1 && localUri(song) == null) {
                                 return@async item.buildUpon()
                                     .setUri("kazo://pending/${Uri.encode(song.id)}")
                                     .build()
