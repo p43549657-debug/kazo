@@ -2,6 +2,8 @@ package com.kailashkhatiwada.kazo.ui.home
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +42,8 @@ fun HomeScreen(
     onNavigateToPlaylist: (String) -> Unit,
     onNavigateToArtist: (String, String) -> Unit,
     onNavigateToSearch: () -> Unit = {},
+    onOpenArtistMix: () -> Unit = {},
+    onOpenKazoLab: () -> Unit = {},
     contentBottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     lazyListState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
 ) {
@@ -233,6 +238,11 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                                 MoodSection(onSelectMood = { viewModel.selectFilterChip(it) })
+                                Spacer(modifier = Modifier.height(16.dp))
+                                KazoExtrasHomeCards(
+                                    onOpenArtistMix = onOpenArtistMix,
+                                    onOpenKazoLab = onOpenKazoLab
+                                )
                             }
 
                             HomeSectionType.KEEP_LISTENING -> item(key = section.id) {
@@ -425,5 +435,72 @@ fun HomeScreen(
                 exitHomeSelection()
             }
         )
+    }
+}
+
+
+/** Kazo signature entry cards: Artist Mix Maker + Kazo Lab. */
+@Composable
+private fun KazoExtrasHomeCards(
+    onOpenArtistMix: () -> Unit,
+    onOpenKazoLab: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1.25f)
+                .height(96.dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp))
+                .background(com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient)
+                .clickable { onOpenArtistMix() }
+                .padding(14.dp)
+        ) {
+            Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                com.kailashkhatiwada.kazo.ui.extras.KazoWave(
+                    modifier = Modifier.width(52.dp).height(12.dp),
+                    barCount = 14
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Artist Mix Maker",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = androidx.compose.ui.graphics.Color.White
+                )
+                Text(
+                    "Pick artists, get a playlist",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(96.dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .clickable { onOpenKazoLab() }
+                .padding(14.dp)
+        ) {
+            Column(modifier = Modifier.align(Alignment.BottomStart)) {
+                Text(
+                    "Kazo Lab",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    "Stats · Discover · Smart tools",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }
