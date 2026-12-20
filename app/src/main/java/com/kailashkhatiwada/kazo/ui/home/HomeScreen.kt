@@ -237,13 +237,13 @@ fun HomeScreen(
                     }
 
                     else -> {
-                        homeFeedState.sections.forEach { section ->
+                        homeFeedState.sections.forEachIndexed { sectionIndex, section ->
                             when (section.type) {
                                 // The magazine header + chips above replace
                                 // the old STATUS block.
                                 HomeSectionType.STATUS -> Unit
 
-                                HomeSectionType.KEEP_LISTENING -> item(key = section.id) {
+                                HomeSectionType.KEEP_LISTENING -> item(key = "${section.id}_$sectionIndex") {
                                     HomeSectionHeader(section = section, onAction = { viewModel.refreshHomeSection(section.id) })
                                     KeepListeningPanel(
                                         items = section.musicItems(),
@@ -258,7 +258,7 @@ fun HomeScreen(
                                     )
                                 }
 
-                                HomeSectionType.QUICK_PICKS -> item(key = section.id) {
+                                HomeSectionType.QUICK_PICKS -> item(key = "${section.id}_$sectionIndex") {
                                     HomeSectionHeader(section = section, onAction = { viewModel.refreshHomeSection(section.id) })
                                     QuickPicksPanel(
                                         items = section.musicItems(),
@@ -273,7 +273,7 @@ fun HomeScreen(
                                     )
                                 }
 
-                                HomeSectionType.FORGOTTEN_FAVORITES -> item(key = section.id) {
+                                HomeSectionType.FORGOTTEN_FAVORITES -> item(key = "${section.id}_$sectionIndex") {
                                     HomeSectionHeader(section = section)
                                     HomeMusicRail(
                                         section = section,
@@ -286,12 +286,12 @@ fun HomeScreen(
                                     )
                                 }
 
-                                HomeSectionType.MOODS -> item(key = section.id) {
+                                HomeSectionType.MOODS -> item(key = "${section.id}_$sectionIndex") {
                                     HomeSectionHeader(section = section)
                                     MoodRail(section = section, viewModel = viewModel)
                                 }
 
-                                HomeSectionType.MOOD_PLAYLISTS -> item(key = section.id) {
+                                HomeSectionType.MOOD_PLAYLISTS -> item(key = "${section.id}_$sectionIndex") {
                                     HomeSectionHeader(section = section)
                                     MoodPlaylistRail(
                                         section = section,
@@ -301,7 +301,7 @@ fun HomeScreen(
 
                                 HomeSectionType.RECOMMENDATION,
                                 HomeSectionType.NEW_RELEASES,
-                                HomeSectionType.YOUTUBE_RAIL -> item(key = section.id) {
+                                HomeSectionType.YOUTUBE_RAIL -> item(key = "${section.id}_$sectionIndex") {
                                     HomeSectionHeader(section = section)
                                     HomeFeedRail(
                                         section = section,
