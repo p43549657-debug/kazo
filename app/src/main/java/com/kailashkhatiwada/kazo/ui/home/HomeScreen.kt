@@ -1,22 +1,36 @@
 package com.kailashkhatiwada.kazo.ui.home
 
-import androidx.compose.animation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,14 +40,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kailashkhatiwada.kazo.model.MusicItem
+import com.kailashkhatiwada.kazo.ui.kazo.HomeMagazineHeader
+import com.kailashkhatiwada.kazo.ui.kazo.KazoRoutes
 import com.kailashkhatiwada.kazo.viewmodel.HomeSectionType
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
 
+/**
+ * Home tab (v2.3): magazine-style surface. The header (greeting, search
+ * bar, hero carousel, feature grid, listening flame, mood orbs) always
+ * renders — even while the feed loads or fails — so Kazo's extras are
+ * visible immediately. The existing feed sections (quick picks, keep
+ * listening, rails) render below with their data wiring unchanged.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -44,6 +67,8 @@ fun HomeScreen(
     onNavigateToSearch: () -> Unit = {},
     onOpenArtistMix: () -> Unit = {},
     onOpenKazoLab: () -> Unit = {},
+    onOpenRoute: (String) -> Unit = {},
+    onSearch: (String?) -> Unit = { onNavigateToSearch() },
     contentBottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     lazyListState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState()
 ) {
@@ -51,7 +76,11 @@ fun HomeScreen(
     val homePage by viewModel.homePage.collectAsState()
     val isLoadingMore by viewModel.isLoadingMore.collectAsState()
     val selectedInnerTubeChip by viewModel.selectedInnerTubeChip.collectAsState()
-    val playbackState by viewModel.playbackState.collectAsState()
+    val kazoName by viewModel.settingsDataStore.kazoUserName
+        .collectAsStateWithLifecycle(initialValue = null)
+    val youTubeName by viewModel.youTubeAccountName.collectAsStateWithLifecycle()
+    val playCounts by viewModel.trackPlayCounts.collectAsStateWithLifecycle()
+    val history by viewModel.playbackHistory.collectAsStateWithLifecycle(initialValue = emptyList())
     val effectiveBottomPadding = remember(contentBottomPadding) {
         if (contentBottomPadding > 0.dp) contentBottomPadding + 16.dp else 110.dp
     }
@@ -90,6 +119,31 @@ fun HomeScreen(
         onDispose { viewModel.setSelectionModeActive(false) }
     }
 
+    val allCategoryChips = remember(homePage?.chips) {
+        val dynamicChips = homePage?.chips.orEmpty()
+        val defaultTitles = listOf("Podcasts", "Party", "Relax", "Workout", "Focus", "Romance", "Sleep")
+        val merged = mutableListOf<com.zionhuang.innertube.pages.HomePage.Chip>()
+        dynamicChips.forEach { chip ->
+            if (!chip.title.equals("All", ignoreCase = true)) {
+                merged.add(chip)
+            }
+        }
+        defaultTitles.forEach { title ->
+            if (merged.none { it.title.equals(title, ignoreCase = true) }) {
+                merged.add(
+                    com.zionhuang.innertube.pages.HomePage.Chip(
+                        title = title,
+                        endpoint = null,
+                        deselectEndPoint = null
+                    )
+                )
+            }
+        }
+        merged
+    }
+
+    val hasFeedSections = homeFeedState.sections.any { it.type != HomeSectionType.STATUS }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
@@ -98,252 +152,199 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize()
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = effectiveBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                val allCategoryChips = remember(homePage?.chips) {
-                val dynamicChips = homePage?.chips.orEmpty()
-                val defaultTitles = listOf("Podcasts", "Party", "Relax", "Workout", "Focus", "Romance", "Sleep")
-                val merged = mutableListOf<com.zionhuang.innertube.pages.HomePage.Chip>()
-                dynamicChips.forEach { chip ->
-                    if (!chip.title.equals("All", ignoreCase = true)) {
-                        merged.add(chip)
-                    }
-                }
-                defaultTitles.forEach { title ->
-                    if (merged.none { it.title.equals(title, ignoreCase = true) }) {
-                        merged.add(
-                            com.zionhuang.innertube.pages.HomePage.Chip(
-                                title = title,
-                                endpoint = null,
-                                deselectEndPoint = null
+                item(key = "magazine_header") {
+                    HomeMagazineHeader(
+                        userName = kazoName?.takeIf { it.isNotBlank() }
+                            ?: youTubeName?.takeIf { it.isNotBlank() },
+                        totalPlays = playCounts.values.sum(),
+                        historyCount = history.size,
+                        isRefreshing = homeFeedState.isRefreshing || homeFeedState.isLoading,
+                        onRefresh = { viewModel.refreshHomeSection("home_status") },
+                        onShuffle = {
+                            if (viewModel.shuffleHomeFeed()) {
+                                onNavigateToPlayer()
+                            }
+                        },
+                        onOpenProfile = { onOpenRoute(KazoRoutes.PROFILE) },
+                        onSearch = { onSearch(null) },
+                        onOpenRoute = onOpenRoute,
+                        onSelectMood = { mood ->
+                            viewModel.selectFilterChip(
+                                com.zionhuang.innertube.pages.HomePage.Chip(
+                                    title = mood.query,
+                                    endpoint = null,
+                                    deselectEndPoint = null
+                                )
                             )
-                        )
-                    }
+                        }
+                    )
                 }
-                merged
-            }
 
-            if (homeFeedState.isLoading) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = effectiveBottomPadding, top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    item {
-                        HomeStatusHeader(
-                            activeCategoryTitle = selectedInnerTubeChip?.title,
-                            isRefreshing = true,
-                            onRefresh = { viewModel.refreshHomeSection("home_status") }
-                        )
-                        HomeCategoryFilterBar(
-                            chips = allCategoryChips,
-                            selectedChip = selectedInnerTubeChip,
-                            onSelectChip = { viewModel.selectFilterChip(it) }
-                        )
-                    }
-                    item {
-                        com.kailashkhatiwada.kazo.ui.components.ShimmerSectionHeader()
-                        Spacer(modifier = Modifier.height(10.dp))
-                        com.kailashkhatiwada.kazo.ui.components.ShimmerQuickPicksPanel()
-                    }
-                    item {
-                        com.kailashkhatiwada.kazo.ui.components.ShimmerSectionHeader()
-                        Spacer(modifier = Modifier.height(10.dp))
-                        com.kailashkhatiwada.kazo.ui.components.ShimmerFeedRail()
-                    }
+                item(key = "category_chips") {
+                    ColumnHeaderForFeed(
+                        activeCategoryTitle = selectedInnerTubeChip?.title
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HomeCategoryFilterBar(
+                        chips = allCategoryChips,
+                        selectedChip = selectedInnerTubeChip,
+                        onSelectChip = { viewModel.selectFilterChip(it) }
+                    )
                 }
-            } else if (homeFeedState.errorMessage != null && homeFeedState.sections.none { it.type != HomeSectionType.STATUS }) {
-                HomeFeedErrorView(
-                    activeCategoryTitle = selectedInnerTubeChip?.title,
-                    chips = allCategoryChips,
-                    selectedChip = selectedInnerTubeChip,
-                    errorMessage = homeFeedState.errorMessage,
-                    onRefreshStatus = { viewModel.refreshHomeSection("home_status") },
-                    onSelectChip = { viewModel.selectFilterChip(it) },
-                    onRetry = {
-                        if (selectedInnerTubeChip != null) {
-                            viewModel.selectFilterChip(selectedInnerTubeChip)
-                        } else {
-                            viewModel.loadHomeContent()
-                        }
-                    }
-                )
-            } else if (homeFeedState.sections.none { it.type != HomeSectionType.STATUS }) {
-                if (selectedInnerTubeChip != null && homeFeedState.isRefreshing) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = effectiveBottomPadding, top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        item {
-                            HomeStatusHeader(
-                                activeCategoryTitle = selectedInnerTubeChip?.title,
-                                isRefreshing = true,
-                                onRefresh = { viewModel.refreshHomeSection("home_status") }
-                            )
-                            HomeCategoryFilterBar(
-                                chips = allCategoryChips,
-                                selectedChip = selectedInnerTubeChip,
-                                onSelectChip = { viewModel.selectFilterChip(it) }
-                            )
-                        }
-                        item {
+
+                when {
+                    homeFeedState.isLoading ||
+                        (!hasFeedSections && selectedInnerTubeChip != null && homeFeedState.isRefreshing) -> {
+                        item(key = "loading_quick_picks") {
                             com.kailashkhatiwada.kazo.ui.components.ShimmerSectionHeader()
                             Spacer(modifier = Modifier.height(10.dp))
                             com.kailashkhatiwada.kazo.ui.components.ShimmerQuickPicksPanel()
                         }
-                        item {
+                        item(key = "loading_rail") {
                             com.kailashkhatiwada.kazo.ui.components.ShimmerSectionHeader()
                             Spacer(modifier = Modifier.height(10.dp))
                             com.kailashkhatiwada.kazo.ui.components.ShimmerFeedRail()
                         }
                     }
-                } else {
-                    HomeFeedEmptyView(
-                        activeCategoryTitle = selectedInnerTubeChip?.title,
-                        chips = allCategoryChips,
-                        selectedChip = selectedInnerTubeChip,
-                        isRefreshing = homeFeedState.isRefreshing,
-                        onRefreshStatus = { viewModel.refreshHomeSection("home_status") },
-                        onSelectChip = { viewModel.selectFilterChip(it) },
-                        onNavigateToSearch = onNavigateToSearch
-                    )
-                }
-            } else {
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = effectiveBottomPadding, top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
-                    homeFeedState.sections.forEach { section ->
-                        when (section.type) {
-                            HomeSectionType.STATUS -> item(key = section.id) {
-                                HomeStatusHeader(
-                                    activeCategoryTitle = selectedInnerTubeChip?.title,
-                                    isRefreshing = homeFeedState.isRefreshing,
-                                    onRefresh = { viewModel.refreshHomeSection(section.id) },
-                                    onShuffle = {
-                                        if (viewModel.shuffleHomeFeed()) {
-                                            onNavigateToPlayer()
-                                        }
+
+                    homeFeedState.errorMessage != null && !hasFeedSections -> {
+                        item(key = "feed_error") {
+                            HomeFeedErrorView(
+                                errorMessage = homeFeedState.errorMessage,
+                                onRetry = {
+                                    if (selectedInnerTubeChip != null) {
+                                        viewModel.selectFilterChip(selectedInnerTubeChip)
+                                    } else {
+                                        viewModel.loadHomeContent()
                                     }
-                                )
-                                HomeCategoryFilterBar(
-                                    chips = allCategoryChips,
-                                    selectedChip = selectedInnerTubeChip,
-                                    onSelectChip = { viewModel.selectFilterChip(it) }
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                MoodSection(onSelectMood = { viewModel.selectFilterChip(it) })
-                                Spacer(modifier = Modifier.height(16.dp))
-                                KazoExtrasHomeCards(
-                                    onOpenArtistMix = onOpenArtistMix,
-                                    onOpenKazoLab = onOpenKazoLab
-                                )
-                            }
-
-                            HomeSectionType.KEEP_LISTENING -> item(key = section.id) {
-                                HomeSectionHeader(section = section, onAction = { viewModel.refreshHomeSection(section.id) })
-                                KeepListeningPanel(
-                                    items = section.musicItems(),
-                                    viewModel = viewModel,
-                                    onNavigateToPlayer = onNavigateToPlayer,
-                                    sectionId = section.id,
-                                    sourceType = section.sourceType,
-                                    isSelectionMode = isHomeSelectionMode,
-                                    selectedTracks = selectedHomeTracks,
-                                    onToggleSelection = onHomeToggleSelection,
-                                    onEnterSelection = onHomeEnterSelection
-                                )
-                            }
-
-                            HomeSectionType.QUICK_PICKS -> item(key = section.id) {
-                                HomeSectionHeader(section = section, onAction = { viewModel.refreshHomeSection(section.id) })
-                                QuickPicksPanel(
-                                    items = section.musicItems(),
-                                    viewModel = viewModel,
-                                    onNavigateToPlayer = onNavigateToPlayer,
-                                    sectionId = section.id,
-                                    sourceType = section.sourceType,
-                                    isSelectionMode = isHomeSelectionMode,
-                                    selectedTracks = selectedHomeTracks,
-                                    onToggleSelection = onHomeToggleSelection,
-                                    onEnterSelection = onHomeEnterSelection
-                                )
-                            }
-
-                            HomeSectionType.FORGOTTEN_FAVORITES -> item(key = section.id) {
-                                HomeSectionHeader(section = section)
-                                HomeMusicRail(
-                                    section = section,
-                                    viewModel = viewModel,
-                                    onNavigateToPlayer = onNavigateToPlayer,
-                                    isSelectionMode = isHomeSelectionMode,
-                                    selectedTracks = selectedHomeTracks,
-                                    onToggleSelection = onHomeToggleSelection,
-                                    onEnterSelection = onHomeEnterSelection
-                                )
-                            }
-
-                            HomeSectionType.MOODS -> item(key = section.id) {
-                                HomeSectionHeader(section = section)
-                                MoodRail(section = section, viewModel = viewModel)
-                            }
-
-                            HomeSectionType.MOOD_PLAYLISTS -> item(key = section.id) {
-                                HomeSectionHeader(section = section)
-                                MoodPlaylistRail(
-                                    section = section,
-                                    onNavigateToPlaylist = onNavigateToPlaylist
-                                )
-                            }
-
-                            HomeSectionType.RECOMMENDATION,
-                            HomeSectionType.NEW_RELEASES,
-                            HomeSectionType.YOUTUBE_RAIL -> item(key = section.id) {
-                                HomeSectionHeader(section = section)
-                                HomeFeedRail(
-                                    section = section,
-                                    viewModel = viewModel,
-                                    onNavigateToPlayer = onNavigateToPlayer,
-                                    onNavigateToPlaylist = onNavigateToPlaylist,
-                                    onNavigateToArtist = onNavigateToArtist,
-                                    isSelectionMode = isHomeSelectionMode,
-                                    selectedTracks = selectedHomeTracks,
-                                    onToggleSelection = onHomeToggleSelection,
-                                    onEnterSelection = onHomeEnterSelection
-                                )
-                            }
+                                }
+                            )
                         }
                     }
 
-                    if (homePage?.continuation != null && !isLoadingMore) {
-                        item(key = "pagination_${homePage?.continuation}") {
-                            LaunchedEffect(homePage?.continuation) {
-                                viewModel.loadMoreSections()
-                            }
+                    !hasFeedSections -> {
+                        item(key = "feed_empty") {
+                            HomeFeedEmptyView(
+                                onNavigateToSearch = { onSearch(null) }
+                            )
                         }
                     }
 
-                    if (isLoadingMore) {
-                        item(key = "loading_more") {
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                    else -> {
+                        homeFeedState.sections.forEach { section ->
+                            when (section.type) {
+                                // The magazine header + chips above replace
+                                // the old STATUS block.
+                                HomeSectionType.STATUS -> Unit
+
+                                HomeSectionType.KEEP_LISTENING -> item(key = section.id) {
+                                    HomeSectionHeader(section = section, onAction = { viewModel.refreshHomeSection(section.id) })
+                                    KeepListeningPanel(
+                                        items = section.musicItems(),
+                                        viewModel = viewModel,
+                                        onNavigateToPlayer = onNavigateToPlayer,
+                                        sectionId = section.id,
+                                        sourceType = section.sourceType,
+                                        isSelectionMode = isHomeSelectionMode,
+                                        selectedTracks = selectedHomeTracks,
+                                        onToggleSelection = onHomeToggleSelection,
+                                        onEnterSelection = onHomeEnterSelection
+                                    )
+                                }
+
+                                HomeSectionType.QUICK_PICKS -> item(key = section.id) {
+                                    HomeSectionHeader(section = section, onAction = { viewModel.refreshHomeSection(section.id) })
+                                    QuickPicksPanel(
+                                        items = section.musicItems(),
+                                        viewModel = viewModel,
+                                        onNavigateToPlayer = onNavigateToPlayer,
+                                        sectionId = section.id,
+                                        sourceType = section.sourceType,
+                                        isSelectionMode = isHomeSelectionMode,
+                                        selectedTracks = selectedHomeTracks,
+                                        onToggleSelection = onHomeToggleSelection,
+                                        onEnterSelection = onHomeEnterSelection
+                                    )
+                                }
+
+                                HomeSectionType.FORGOTTEN_FAVORITES -> item(key = section.id) {
+                                    HomeSectionHeader(section = section)
+                                    HomeMusicRail(
+                                        section = section,
+                                        viewModel = viewModel,
+                                        onNavigateToPlayer = onNavigateToPlayer,
+                                        isSelectionMode = isHomeSelectionMode,
+                                        selectedTracks = selectedHomeTracks,
+                                        onToggleSelection = onHomeToggleSelection,
+                                        onEnterSelection = onHomeEnterSelection
+                                    )
+                                }
+
+                                HomeSectionType.MOODS -> item(key = section.id) {
+                                    HomeSectionHeader(section = section)
+                                    MoodRail(section = section, viewModel = viewModel)
+                                }
+
+                                HomeSectionType.MOOD_PLAYLISTS -> item(key = section.id) {
+                                    HomeSectionHeader(section = section)
+                                    MoodPlaylistRail(
+                                        section = section,
+                                        onNavigateToPlaylist = onNavigateToPlaylist
+                                    )
+                                }
+
+                                HomeSectionType.RECOMMENDATION,
+                                HomeSectionType.NEW_RELEASES,
+                                HomeSectionType.YOUTUBE_RAIL -> item(key = section.id) {
+                                    HomeSectionHeader(section = section)
+                                    HomeFeedRail(
+                                        section = section,
+                                        viewModel = viewModel,
+                                        onNavigateToPlayer = onNavigateToPlayer,
+                                        onNavigateToPlaylist = onNavigateToPlaylist,
+                                        onNavigateToArtist = onNavigateToArtist,
+                                        isSelectionMode = isHomeSelectionMode,
+                                        selectedTracks = selectedHomeTracks,
+                                        onToggleSelection = onHomeToggleSelection,
+                                        onEnterSelection = onHomeEnterSelection
+                                    )
+                                }
+                            }
+                        }
+
+                        if (homePage?.continuation != null && !isLoadingMore) {
+                            item(key = "pagination_${homePage?.continuation}") {
+                                LaunchedEffect(homePage?.continuation) {
+                                    viewModel.loadMoreSections()
+                                }
+                            }
+                        }
+
+                        if (isLoadingMore) {
+                            item(key = "loading_more") {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        val selectionBottomPadding = if (contentBottomPadding > 0.dp) contentBottomPadding + 8.dp else 16.dp
-        AnimatedVisibility(
+            val selectionBottomPadding = if (contentBottomPadding > 0.dp) contentBottomPadding + 8.dp else 16.dp
+            AnimatedVisibility(
                 visible = isHomeSelectionMode,
                 enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
@@ -438,69 +439,14 @@ fun HomeScreen(
     }
 }
 
-
-/** Kazo signature entry cards: Artist Mix Maker + Kazo Lab. */
+/** Small label above the feed category chips. */
 @Composable
-private fun KazoExtrasHomeCards(
-    onOpenArtistMix: () -> Unit,
-    onOpenKazoLab: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1.25f)
-                .height(96.dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp))
-                .background(com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient)
-                .clickable { onOpenArtistMix() }
-                .padding(14.dp)
-        ) {
-            Column(modifier = Modifier.align(Alignment.BottomStart)) {
-                com.kailashkhatiwada.kazo.ui.extras.KazoWave(
-                    modifier = Modifier.width(52.dp).height(12.dp),
-                    barCount = 14
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    "Artist Mix Maker",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = androidx.compose.ui.graphics.Color.White
-                )
-                Text(
-                    "Pick artists, get a playlist",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f)
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(96.dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .clickable { onOpenKazoLab() }
-                .padding(14.dp)
-        ) {
-            Column(modifier = Modifier.align(Alignment.BottomStart)) {
-                Text(
-                    "Kazo Lab",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    "Stats · Discover · Smart tools",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+private fun ColumnHeaderForFeed(activeCategoryTitle: String?) {
+    Text(
+        text = activeCategoryTitle?.let { "Showing: $it" } ?: "Your feed",
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.ExtraBold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
 }
