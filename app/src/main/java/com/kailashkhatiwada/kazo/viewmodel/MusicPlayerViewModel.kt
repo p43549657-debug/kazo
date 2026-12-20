@@ -390,6 +390,15 @@ class MusicPlayerViewModel(
     fun pause() { runCatching { playbackService?.pause() } }; fun resume() { runCatching { playbackService?.resume() } }; fun stop() { runCatching { playbackService?.stop() } }
     fun next() { runCatching { playbackService?.next() } }; fun previous() { runCatching { playbackService?.previous() } }; fun seekTo(position: Long) { runCatching { playbackService?.seekTo(position) } }
     fun toggleShuffle() { runCatching { playbackService?.toggleShuffle() } }; fun toggleRepeat() { runCatching { playbackService?.toggleRepeat() } }
+    fun setPlaybackSpeed(speed: Float) { runCatching { playbackService?.setPlaybackSpeed(speed) } }
+    fun setPlayerVolume(volume: Float) {
+        runCatching {
+            val service = playbackService ?: return
+            if (service.isPlayerInitialized()) {
+                service.exoPlayer.volume = volume.coerceIn(0f, 1f)
+            }
+        }
+    }
     fun addToQueue(items: List<MusicItem>) { runCatching { playbackService?.addToQueue(items) } }; fun addToQueue(item: MusicItem) = addToQueue(listOf(item))
     fun playNext(items: List<MusicItem>) { runCatching { playbackService?.playNext(items) } }
     fun playPause() { if (_playbackState.value.isPlaying) pause() else resume() }
