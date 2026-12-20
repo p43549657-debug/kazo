@@ -33,9 +33,14 @@ com.kailashkhatiwada.kazo, developer Kailash Khatiwada), plus Kazo extras.
 ## Kazo extras added
 - Mood picker cards on Home (Happy/Romantic/Sad/Chill/Workout/Party/Focus/
   Sleep/Devotional/Nepali/Hindi Hits/Old Classics)
-- Cloud download folder: pick a Google Drive (or any SAF) folder in
-  Settings > Downloads & Storage; completed downloads are copied there
-  (local copy kept for offline playback)
+- Cloud download folder (max storage): pick a Google Drive (or any SAF)
+  folder in Downloads or Settings; every completed download (including
+  Screenshot to Downloads) auto-copies there with verify + retry. Downloads
+  screen lists phone + cloud songs together with Phone/Cloud badges; cloud
+  songs play directly in the app from the folder, so storage is as big as
+  your Drive. "Free phone space" removes the phone copy only after the
+  cloud copy is verified. Library backup (kazo-backup.json) can be
+  restored from the cloud folder (liked songs + downloads playlist).
 
 ## Removed
 - Upstream update checker/self-installer, telemetry ping, follow prompt,
