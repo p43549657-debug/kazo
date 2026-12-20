@@ -23,9 +23,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
@@ -34,6 +39,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Home
@@ -50,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +76,7 @@ internal val topLevelDestinations = listOf(
     BottomNavItem("Settings", Icons.Default.Settings, Icons.Outlined.Settings, "settings")
 )
 
-internal val bottomBarBaseHeight = 64.dp
+internal val bottomBarBaseHeight = 86.dp
 internal val miniPlayerGap = 0.dp
 
 internal fun cleanPlaylistId(id: String): String {
@@ -169,69 +176,154 @@ internal fun SimpleBottomNavBar(
     haptic: com.kailashkhatiwada.kazo.utils.HapticController = com.kailashkhatiwada.kazo.utils.rememberHapticController(),
     hasMiniPlayerAbove: Boolean = false
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = if (hasMiniPlayerAbove) 0.dp else 12.dp
+    // Kazo signature navigation: a floating rounded bar with a raised
+    // gradient "Kazo Lab" orb in the centre. Selected tab gets a soft
+    // gradient pill. This is Kazo's own design language.
+    val labSelected = currentDestination.matchesRoute("kazo_lab") ||
+        currentDestination.matchesRoute("artist_mix") ||
+        currentDestination.matchesRoute("listening_stats") ||
+        currentDestination.matchesRoute("discover") ||
+        currentDestination.matchesRoute("smart_downloads") ||
+        currentDestination.matchesRoute("duplicate_cleaner")
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 14.dp)
+            .padding(bottom = 10.dp, top = 14.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(bottomBarBaseHeight)
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.97f),
+            shape = RoundedCornerShape(28.dp),
+            tonalElevation = 0.dp,
+            shadowElevation = 14.dp
         ) {
-            topLevelDestinations.forEach { item ->
-                val isSelected = currentDestination.matchesRoute(item.route)
-                val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    label = "bottom_nav_content"
-                )
-                val interactionSource = remember { MutableInteractionSource() }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = LocalIndication.current
-                        ) {
-                            haptic.lightTap()
-                            if (!isSelected) {
-                                navController.navigate(item.route) {
-                                    popUpTo(navController.graph.findStartDestination().id)
-                                    launchSingleTop = true
-                                }
-                            }
-                        }
-                        .padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                        contentDescription = item.title,
-                        tint = contentColor,
-                        modifier = Modifier.size(23.dp)
-                    )
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = contentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                topLevelDestinations.take(2).forEach { item ->
+                    KazoNavTab(item, currentDestination, navController, haptic, Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.width(58.dp))
+                topLevelDestinations.drop(2).forEach { item ->
+                    KazoNavTab(item, currentDestination, navController, haptic, Modifier.weight(1f))
                 }
             }
         }
+        // Centre Lab orb, raised above the bar.
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-14).dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(
+                        brush = com.kailashkhatiwada.kazo.ui.extras.KazoSignatureGradient
+                    )
+                    .clickable {
+                        haptic.lightTap()
+                        if (!labSelected) {
+                            navController.navigate("kazo_lab") { launchSingleTop = true }
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = "Kazo Lab",
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Text(
+                text = "Lab",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (labSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun KazoNavTab(
+    item: BottomNavItem,
+    currentDestination: NavDestination?,
+    navController: NavHostController,
+    haptic: com.kailashkhatiwada.kazo.utils.HapticController,
+    modifier: Modifier = Modifier
+) {
+    val isSelected = currentDestination.matchesRoute(item.route)
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "bottom_nav_content"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .then(
+                if (isSelected) {
+                    Modifier.background(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                Color(0xFFD946EF).copy(alpha = 0.14f)
+                            )
+                        )
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current
+            ) {
+                haptic.lightTap()
+                if (!isSelected) {
+                    navController.navigate(item.route) {
+                        popUpTo(navController.graph.findStartDestination().id)
+                        launchSingleTop = true
+                    }
+                }
+            }
+            .padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(
+            imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+            contentDescription = item.title,
+            tint = contentColor,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
