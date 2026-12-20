@@ -17,8 +17,8 @@ android {
         applicationId = "com.kailashkhatiwada.kazo"
         minSdk = 24
         targetSdk = 36
-        versionCode = 29
-        versionName = "2.4.0"
+        versionCode = 30
+        versionName = "2.4.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -173,8 +173,6 @@ dependencies {
 
     // ML Kit on-device OCR (bundled Latin + Devanagari models, offline)
     // for Screenshot to Downloads
-    implementation("com.google.mlkit:text-recognition:16.0.1")
-    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
 
     // Palette API for dynamic colors
     implementation("androidx.palette:palette-ktx:1.0.0")
