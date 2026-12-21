@@ -67,24 +67,96 @@ class GeminiClient {
 
     /**
      * Reads a screenshot/photo of a song list with Gemini vision and returns
-     * one "Title - Artist" line per song, in exact top-to-bottom order.
+     * structured entries (title, artist below the title, album, cover
+     * description, duration) in exact top-to-bottom order.
      */
-    suspend fun extractSongList(
+    suspend fun extractSongEntries(
         apiKey: String,
         model: String,
         jpegBytes: ByteArray
-    ): List<String> = withContext(Dispatchers.IO) {
+    ): List<ScreenshotSongEntry> = withContext(Dispatchers.IO) {
         val encodedImage = Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
         val body = buildIdentifyBody(
             prompt = SONG_LIST_PROMPT,
             mimeType = "image/jpeg",
             base64Data = encodedImage,
-            jsonResponse = false
+            jsonResponse = true
         )
-        extractText(executeGenerate(apiKey, model, body))
-            .lines()
-            .map { it.trim().trim('-', '•', '*', ' ') }
-            .filter { it.isNotBlank() }
+        ScreenshotSongParser.parse(extractText(executeGenerate(apiKey, model, body)))
+    }
+
+    /**
+     * Cover-verification second pass (v2.4.3): one batched request with the
+     * screenshot plus the top candidate thumbnails per ambiguous song, so
+     * Gemini can pick the candidate whose cover actually matches the
+     * screenshot. Returns songIndex -> choice. Throws on API failure; the
+     * caller falls back to text scoring.
+     */
+    suspend fun verifyScreenshotCovers(
+        apiKey: String,
+        model: String,
+        screenshotJpeg: ByteArray,
+        songs: List<CoverCheckSong>
+    ): Map<Int, CoverChoice> = withContext(Dispatchers.IO) {
+        if (songs.isEmpty()) return@withContext emptyMap()
+        val body = buildJsonObject {
+            putJsonArray("contents") {
+                addJsonObject {
+                    put("role", "user")
+                    putJsonArray("parts") {
+                        addJsonObject { put("text", COVER_VERIFY_PROMPT) }
+                        addJsonObject { put("text", "Screenshot:") }
+                        addJsonObject {
+                            putJsonObject("inline_data") {
+                                put("mime_type", "image/jpeg")
+                                put(
+                                    "data",
+                                    Base64.encodeToString(screenshotJpeg, Base64.NO_WRAP)
+                                )
+                            }
+                        }
+                        songs.forEachIndexed { songIndex, song ->
+                            val entry = song.entry
+                            addJsonObject {
+                                put(
+                                    "text",
+                                    "Song ${songIndex + 1}: \"${entry.title}\"" +
+                                        (entry.artist?.let { " by $it" } ?: "") +
+                                        ". Cover in screenshot: ${entry.cover ?: "not described"}." +
+                                        " Candidates:"
+                                )
+                            }
+                            song.options.forEachIndexed { optionIndex, option ->
+                                addJsonObject {
+                                    put(
+                                        "text",
+                                        "Song ${songIndex + 1} candidate ${optionIndex + 1}: " +
+                                            "\"${option.title}\" by ${option.artist}"
+                                    )
+                                }
+                                addJsonObject {
+                                    putJsonObject("inline_data") {
+                                        put("mime_type", "image/jpeg")
+                                        put(
+                                            "data",
+                                            Base64.encodeToString(
+                                                option.thumbnailJpeg,
+                                                Base64.NO_WRAP
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            putJsonObject("generationConfig") {
+                put("maxOutputTokens", 1024)
+                put("responseMimeType", "application/json")
+            }
+        }.toString()
+        ScreenshotSongParser.parseCoverChoices(extractText(executeGenerate(apiKey, model, body)))
     }
 
     /**
