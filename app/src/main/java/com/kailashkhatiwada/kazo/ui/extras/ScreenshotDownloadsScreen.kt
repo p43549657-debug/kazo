@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,12 +20,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -52,17 +55,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import coil.compose.AsyncImage
+import coil.imageLoader
+import coil.request.ImageRequest
+import com.kailashkhatiwada.kazo.data.ai.CoverCheckOption
+import com.kailashkhatiwada.kazo.data.ai.CoverCheckSong
 import com.kailashkhatiwada.kazo.data.ai.GeminiClient
 import com.kailashkhatiwada.kazo.data.ai.GeminiException
 import com.kailashkhatiwada.kazo.data.ai.GeminiKeyStore
 import com.kailashkhatiwada.kazo.data.ai.ImagePayload
+import com.kailashkhatiwada.kazo.data.ai.ScreenshotSongEntry
+import com.kailashkhatiwada.kazo.data.ai.ScreenshotSongParser
 import com.kailashkhatiwada.kazo.model.MusicItem
 import com.kailashkhatiwada.kazo.model.canPlayAsTrack
 import com.kailashkhatiwada.kazo.viewmodel.MusicPlayerViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 /**
  * Screenshot to Downloads (v2.4, paras's request): pick a photo/screenshot
@@ -76,10 +87,15 @@ import kotlinx.coroutines.withContext
  */
 
 private data class ShotMatch(
-    val query: String,
-    val item: MusicItem?,
-    val selected: Boolean = true
-)
+    val entry: ScreenshotSongEntry,
+    val candidates: List<ScoredCandidate> = emptyList(),
+    val chosenIndex: Int = 0,
+    val selected: Boolean = true,
+    val coverVerified: Boolean = false
+) {
+    val chosen: ScoredCandidate? get() = candidates.getOrNull(chosenIndex)
+    val item: MusicItem? get() = chosen?.item
+}
 
 private val NOISE_LINES = setOf(
     "search", "home", "library", "downloads", "download", "settings", "profile",
@@ -119,6 +135,25 @@ internal fun parseSongLines(rawLines: List<String>): List<String> {
     return out
 }
 
+/** Small JPEG of a candidate cover for the Gemini cover check. */
+private suspend fun fetchThumbnailJpeg(context: Context, url: String): ByteArray? {
+    if (url.isBlank()) return null
+    return withContext(Dispatchers.IO) {
+        runCatching {
+            val request = ImageRequest.Builder(context)
+                .data(url)
+                .size(256, 256)
+                .allowHardware(false)
+                .build()
+            val bitmap = context.imageLoader.execute(request).drawable?.toBitmap()
+                ?: return@runCatching null
+            val out = ByteArrayOutputStream()
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 70, out)) null
+            else out.toByteArray().takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+}
+
 @Composable
 fun ScreenshotDownloadsScreen(
     viewModel: MusicPlayerViewModel,
@@ -139,11 +174,17 @@ fun ScreenshotDownloadsScreen(
     var showPaste by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("Screenshot Songs") }
     var queuedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var expandedMatches by remember { mutableStateOf<Set<Int>>(emptySet()) }
     val keyStore = remember(context) { GeminiKeyStore(context) }
     var hasGeminiKey by remember { mutableStateOf(keyStore.isConfigured()) }
 
-    fun matchQueries(queries: List<String>) {
-        if (queries.isEmpty()) {
+    fun matchEntries(
+        entries: List<ScreenshotSongEntry>,
+        screenshotJpeg: ByteArray? = null,
+        apiKey: String? = null,
+        model: String? = null
+    ) {
+        if (entries.isEmpty()) {
             status = "No song names found. Try a clearer screenshot, or paste the list below."
             showPaste = true
             return
@@ -153,27 +194,105 @@ fun ScreenshotDownloadsScreen(
         matches = emptyList()
         scope.launch {
             val found = mutableListOf<ShotMatch>()
-            queries.forEachIndexed { index, query ->
-                progressText = "Matching ${index + 1} of ${queries.size}: $query"
-                val item = withContext(Dispatchers.IO) {
-                    runCatching { viewModel.repository.searchMusic(query) }.getOrNull()
-                }?.items
-                    ?.filter { it.canPlayAsTrack() && (it.duration == 0L || it.duration in 45_000L..12 * 60_000L) }
-                    ?.let { playable ->
-                        val words = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+"))
-                            .filter { it.length > 2 }
-                        playable.maxByOrNull { candidate ->
-                            val title = candidate.title.lowercase()
-                            words.count { title.contains(it) }
-                        } ?: playable.firstOrNull()
+            entries.forEachIndexed { index, entry ->
+                progressText = "Matching ${index + 1} of ${entries.size}: ${entry.label}"
+                // Search title + artist (artist below the title in the
+                // screenshot), score every candidate on name + artist +
+                // album + duration, penalise cover/remix/live versions.
+                var ranked = withContext(Dispatchers.IO) {
+                    val primary = runCatching {
+                        viewModel.repository.searchMusic(entry.searchQuery)
+                    }.getOrNull()?.items.orEmpty()
+                    var pool = primary.filter {
+                        it.canPlayAsTrack() &&
+                            (it.duration == 0L || it.duration in 45_000L..12 * 60_000L)
                     }
-                found.add(ShotMatch(query = query, item = item, selected = item != null))
+                    var result = rankScreenshotCandidates(entry, pool)
+                    // Weak result: also try title-only and merge, scoring
+                    // still decides, so a wrong-artist song cannot win.
+                    if (result.isEmpty() || result.first().score < 55) {
+                        val extra = runCatching {
+                            viewModel.repository.searchMusic(entry.title)
+                        }.getOrNull()?.items.orEmpty()
+                        pool = pool + extra.filter {
+                            it.canPlayAsTrack() &&
+                                (it.duration == 0L || it.duration in 45_000L..12 * 60_000L)
+                        }
+                        result = rankScreenshotCandidates(entry, pool)
+                    }
+                    result
+                }
+                // Drop hopeless candidates from the picker, keep the best.
+                if (ranked.size > 1) {
+                    ranked = ranked.filterIndexed { i, c -> i == 0 || c.score >= 25 }
+                }
+                found.add(
+                    ShotMatch(
+                        entry = entry,
+                        candidates = ranked,
+                        chosenIndex = 0,
+                        selected = ranked.isNotEmpty()
+                    )
+                )
                 matches = found.toList()
             }
+
+            // Cover verification second pass: for close calls, Gemini
+            // compares candidate covers against the screenshot cover.
+            if (screenshotJpeg != null && apiKey != null && model != null) {
+                val ambiguous = found.indices
+                    .filter { needsCoverCheck(found[it].candidates) }
+                    .take(8)
+                if (ambiguous.isNotEmpty()) {
+                    progressText = "Checking cover images with Gemini AI…"
+                    runCatching {
+                        val songs = ambiguous.mapNotNull { matchIndex ->
+                            val match = found[matchIndex]
+                            val options = match.candidates.take(3).mapNotNull { candidate ->
+                                val thumb = fetchThumbnailJpeg(
+                                    context, candidate.item.thumbnailUrl
+                                ) ?: return@mapNotNull null
+                                CoverCheckOption(
+                                    title = candidate.item.title,
+                                    artist = candidate.item.artist,
+                                    thumbnailJpeg = thumb
+                                )
+                            }
+                            if (options.size < 2) null
+                            else matchIndex to CoverCheckSong(match.entry, options)
+                        }
+                        if (songs.isNotEmpty()) {
+                            val choices = GeminiClient().verifyScreenshotCovers(
+                                apiKey, model, screenshotJpeg, songs.map { it.second }
+                            )
+                            choices.forEach { (songPos, choice) ->
+                                val matchIndex = songs.getOrNull(songPos)?.first
+                                    ?: return@forEach
+                                val match = found[matchIndex]
+                                if (choice.confidence >= 0.55 &&
+                                    choice.optionIndex in match.candidates.indices
+                                ) {
+                                    found[matchIndex] = match.copy(
+                                        chosenIndex = choice.optionIndex,
+                                        coverVerified = true,
+                                        selected = true
+                                    )
+                                }
+                            }
+                            matches = found.toList()
+                        }
+                    }
+                    // Any Gemini failure (quota etc.) silently keeps the
+                    // text-score ranking already shown.
+                }
+            }
+
             progressText = null
             busy = false
             val matchedCount = found.count { it.item != null }
-            status = "Found $matchedCount of ${queries.size} songs. Untick any wrong ones, then Download all."
+            status = "Found $matchedCount of ${entries.size} songs, matched by " +
+                "name, artist and cover. Tap a song to pick another match, " +
+                "untick wrong ones, then Download all."
         }
     }
 
@@ -194,17 +313,28 @@ fun ScreenshotDownloadsScreen(
         scope.launch {
             val lines = runCatching {
                 val apiKey = keyStore.readKey() ?: throw GeminiException(0, "No Gemini key saved.")
+                val model = keyStore.readModel()
                 val jpeg = ImagePayload.prepare(context, uri, maxDimension = 2048)
-                GeminiClient().extractSongList(apiKey, keyStore.readModel(), jpeg)
+                val entries = GeminiClient().extractSongEntries(apiKey, model, jpeg)
+                Triple(entries, jpeg, apiKey to model)
             }
             progressText = null
             busy = false
-            lines.onSuccess { found ->
-                if (found.isEmpty()) {
+            lines.onSuccess { (found, jpeg, keyAndModel) ->
+                val entries = found
+                    .filter { it.title.trim().lowercase() !in NOISE_LINES }
+                    .distinctBy { it.label.lowercase() }
+                    .take(50)
+                if (entries.isEmpty()) {
                     status = "Gemini couldn't find songs in that photo. Try a sharper screenshot, or paste the list below."
                     showPaste = true
                 } else {
-                    matchQueries(parseSongLines(found))
+                    matchEntries(
+                        entries,
+                        screenshotJpeg = jpeg,
+                        apiKey = keyAndModel.first,
+                        model = keyAndModel.second
+                    )
                 }
             }.onFailure { error ->
                 status = when {
@@ -300,7 +430,12 @@ fun ScreenshotDownloadsScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Button(
-                        onClick = { matchQueries(parseSongLines(pasteText.lines())) },
+                        onClick = {
+                                matchEntries(
+                                    parseSongLines(pasteText.lines())
+                                        .mapNotNull { ScreenshotSongParser.parseLine(it) }
+                                )
+                            },
                         enabled = !busy && pasteText.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp)
@@ -433,8 +568,9 @@ fun ScreenshotDownloadsScreen(
                 }
             }
 
-            items(matches, key = { "shot_${it.query}" }) { match ->
+            itemsIndexed(matches, key = { index, _ -> "shot_$index" }) { index, match ->
                 val item = match.item
+                val expanded = index in expandedMatches
                 Card(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     shape = RoundedCornerShape(20.dp),
@@ -442,81 +578,181 @@ fun ScreenshotDownloadsScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer
                     )
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = match.selected && item != null,
-                            onCheckedChange = { checked ->
-                                matches = matches.map {
-                                    if (it.query == match.query) it.copy(selected = checked) else it
-                                }
-                            },
-                            enabled = item != null
-                        )
-                        if (item != null) {
-                            AsyncImage(
-                                model = item.thumbnailUrl,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                                contentScale = ContentScale.Crop
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = match.selected && item != null,
+                                onCheckedChange = { checked ->
+                                    matches = matches.mapIndexed { i, m ->
+                                        if (i == index) m.copy(selected = checked) else m
+                                    }
+                                },
+                                enabled = item != null
                             )
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            if (item != null) {
+                                AsyncImage(
+                                    model = item.thumbnailUrl,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                    contentScale = ContentScale.Crop
                                 )
-                                Text(
-                                    text = item.artist,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                val active = activeDownloads.firstOrNull { it.trackId == item.id }
-                                val stateText = when {
-                                    item.id in completedIds -> "Downloaded ✓"
-                                    active != null && active.status == 3 -> "Download failed — tap Download all to retry"
-                                    active != null -> "Downloading ${active.progress}%"
-                                    item.id in queuedIds -> "Queued…"
-                                    else -> "From: ${match.query}"
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = item.artist,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val confidence = match.chosen?.confidence ?: 0
+                                    val active = activeDownloads.firstOrNull { it.trackId == item.id }
+                                    val stateText = when {
+                                        item.id in completedIds -> "Downloaded ✓"
+                                        active != null && active.status == 3 ->
+                                            "Download failed — tap Download all to retry"
+                                        active != null -> "Downloading ${active.progress}%"
+                                        item.id in queuedIds -> "Queued…"
+                                        else -> "From: ${match.entry.label}"
+                                    }
+                                    Text(
+                                        text = "$confidence% match" +
+                                            (if (match.coverVerified) " · cover checked ✓" else "") +
+                                            " · $stateText",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (confidence >= 70) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.error
+                                        },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                Text(
-                                    text = stateText,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                            } else {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = match.entry.label,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "No match found",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
                             }
-                        } else {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = match.query,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "No match found",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                            if (match.candidates.size > 1) {
+                                IconButton(onClick = {
+                                    expandedMatches = if (expanded) {
+                                        expandedMatches - index
+                                    } else {
+                                        expandedMatches + index
+                                    }
+                                }) {
+                                    Icon(
+                                        if (expanded) Icons.Default.ExpandLess
+                                        else Icons.Default.ExpandMore,
+                                        contentDescription = "Other matches"
+                                    )
+                                }
+                            }
+                            IconButton(onClick = {
+                                matches = matches.filterIndexed { i, _ -> i != index }
+                            }) {
+                                Icon(Icons.Default.Close, contentDescription = "Remove")
                             }
                         }
-                        IconButton(onClick = {
-                            matches = matches.filter { it.query != match.query }
-                        }) {
-                            Icon(Icons.Default.Close, contentDescription = "Remove")
+                        if (expanded && match.candidates.size > 1) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "Pick the correct one:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            match.candidates.forEachIndexed { candidateIndex, candidate ->
+                                val isChosen = candidateIndex == match.chosenIndex
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (isChosen) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            }
+                                        )
+                                        .clickable {
+                                            matches = matches.mapIndexed { i, m ->
+                                                if (i == index) {
+                                                    m.copy(
+                                                        chosenIndex = candidateIndex,
+                                                        selected = true
+                                                    )
+                                                } else m
+                                            }
+                                            expandedMatches = expandedMatches - index
+                                        }
+                                        .padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AsyncImage(
+                                        model = candidate.item.thumbnailUrl,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(10.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = candidate.item.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (isChosen) FontWeight.Bold
+                                            else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = candidate.item.artist,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Text(
+                                        text = "${candidate.confidence}%",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    if (isChosen) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = "Chosen",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                            }
                         }
                     }
                 }
