@@ -106,8 +106,42 @@ internal val AUDIO_IDENTIFY_PROMPT = """
 const val SONG_LIST_PROMPT = """
 You are reading a screenshot or photo that contains a list of songs.
 Extract EVERY song visible, in exact top-to-bottom order as shown.
-Return ONLY one line per song in this format: Title - Artist
-Include the artist only if it is visible in the image; otherwise return just the title.
-Ignore all app UI text, buttons, menus, numbers, durations, view counts, and anything that is not a song.
-Do not add numbering, explanations, or extra text. If there are no songs, return nothing.
+For each song, look at its whole row: the title, the artist name usually
+shown in smaller text BELOW the title, the album if shown, the cover
+image beside it, and the duration if shown.
+
+Return ONLY a JSON array, one object per song, in exact order:
+[
+  {
+    "title": "song title exactly as shown",
+    "artist": "artist name shown below the title, or null if not visible",
+    "album": "album name if visible, else null",
+    "cover": "short description of that song's cover image: main colors, any text on it, people/objects/scene, style",
+    "duration": "duration as shown like 3:45, else null"
+  }
+]
+
+Rules:
+- The artist line below the title is very important: always include it when visible, exactly as shown.
+- Describe each cover image from the image itself; if a cover is too small or unclear, use null.
+- Ignore app UI text, buttons, menus, view counts, and anything that is not a song.
+- Never invent songs, artists, or covers. If there are no songs, return [].
+- No numbering, explanations, or text outside the JSON array.
+"""
+
+const val COVER_VERIFY_PROMPT = """
+You verify song cover art. The first image is the user's screenshot of a
+song list. After it, for each song you get its title, artist, a description
+of its cover in the screenshot, and numbered candidate cover images found
+by search.
+
+For each song, pick the candidate whose cover image matches the cover shown
+in the screenshot for that song (same artwork, colors, text, people/scene).
+Also check the candidate title and artist match the song. If no candidate
+cover matches, use choice 0.
+
+Return ONLY a JSON array like:
+[{"song": 1, "choice": 2, "confidence": 0.9}]
+song and choice are 1-based; choice 0 means none match; confidence 0.0-1.0.
+No explanations or text outside the JSON array.
 """
